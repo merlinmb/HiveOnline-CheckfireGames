@@ -1,3 +1,5 @@
+// Copied to the CheckfireGames API as api/src/games/hexabug/hex.js (see the
+// note at the top of hive/engine.ts): a fix here lands there too.
 import type { Coord } from './types';
 
 /**

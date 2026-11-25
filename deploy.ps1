@@ -12,11 +12,22 @@
   SSH destination, for example pi@homebridge.local.
 
 .PARAMETER RemoteRoot
-  Root directory for the deployment on the remote host.
+  Root directory for the deployment on the remote host. Defaults to
+  /home/pi/portainer_data/<Instance>.
+
+.PARAMETER Instance
+  Name of this deployment. It is used as the Docker Compose project name, the
+  container name (<Instance> and <Instance>-mailpit) and the image name, so
+  several instances can run side by side. Defaults to "hexabug", which keeps
+  this build separate from the original "hive" container on port 8085.
 
 .PARAMETER Port
-  Host port exposed by the container. Defaults to 8085 because 8080 is already
-  used on the target host.
+  Host port exposed by the container. Defaults to 8086 (8080 and 8085 are
+  already used on the target host).
+
+.PARAMETER MailpitPort
+  Host port for the Mailpit inbox of this instance. Defaults to 8026
+  (8025 is used by the original "hive" instance).
 
 .PARAMETER PublicUrl
   Public URL written into the container environment. Defaults to
@@ -36,14 +47,22 @@
   .\deploy.ps1 -Port 8090 -PublicUrl http://homebridge.local:8090
 
 .EXAMPLE
+  .\deploy.ps1 -Instance hive -Port 8085 -MailpitPort 8025
+  Redeploy over the original "hive" instance.
+
+.EXAMPLE
   .\deploy.ps1 -ConfigFile .\config\app.json
 #>
 [CmdletBinding()]
 param(
   [string]$Remote = "pi@homebridge.local",
-  [string]$RemoteRoot = "/home/pi/portainer_data/hive",
+  [string]$RemoteRoot = "",
+  [ValidatePattern('^[a-z0-9][a-z0-9_-]*$')]
+  [string]$Instance = "hexabug",
   [ValidateRange(1, 65535)]
-  [int]$Port = 8085,
+  [int]$Port = 8086,
+  [ValidateRange(1, 65535)]
+  [int]$MailpitPort = 8026,
   [string]$PublicUrl = "",
   [string]$ConfigFile = "",
   [string]$TimeZone = "Europe/London",
@@ -54,6 +73,17 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $projectRoot = $PSScriptRoot
+if (-not $RemoteRoot) {
+  $RemoteRoot = "/home/pi/portainer_data/$Instance"
+}
+# The original instance predates these settings: keep its existing names.
+if ($Instance -eq "hive") {
+  $projectName = "hive-online"
+  $imageName = "hive-online"
+} else {
+  $projectName = $Instance
+  $imageName = $Instance
+}
 if (-not $PublicUrl) {
   $PublicUrl = "http://homebridge.local:$Port"
 }
@@ -174,9 +204,13 @@ try {
   }
 
   # These keys are owned by the deploy script and are refreshed every time.
-  $deploymentOwned = @("HIVE_PORT", "PUBLIC_URL", "TZ")
+  $deploymentOwned = @("COMPOSE_PROJECT_NAME", "CONTAINER_NAME", "IMAGE_NAME", "HIVE_PORT", "MAILPIT_UI_PORT", "PUBLIC_URL", "TZ")
   $managedDefaults = [ordered]@{
+    COMPOSE_PROJECT_NAME = $projectName
+    CONTAINER_NAME     = $Instance
+    IMAGE_NAME         = $imageName
     HIVE_PORT          = "$Port"
+    MAILPIT_UI_PORT    = "$MailpitPort"
     PUBLIC_URL         = $PublicUrl
     TZ                 = $TimeZone
     MAIL_MODE          = "smtp"
@@ -244,7 +278,9 @@ try {
 
   Write-Host ""
   Write-Host "Hive Online deployed successfully." -ForegroundColor Green
+  Write-Host "  Instance: $Instance (container $Instance, project $projectName)"
   Write-Host "  URL:      $PublicUrl"
+  Write-Host "  Mailpit:  http://$(([uri]$PublicUrl).Host):$MailpitPort"
   Write-Host "  Source:   ${Remote}:$RemoteRoot/site"
   Write-Host "  Data:     ${Remote}:$RemoteRoot/data"
   Write-Host "  Config:   ${Remote}:$RemoteRoot/config/app.json"

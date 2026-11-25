@@ -57,7 +57,8 @@ echo
 # Wait for the container health check when one is configured.
 STATUS="unknown"
 for _ in $(seq 1 45); do
-  STATUS="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' hive 2>/dev/null || echo missing)"
+  CID="$("${COMPOSE[@]}" ps -q hive 2>/dev/null || true)"
+  STATUS="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "${CID:-none}" 2>/dev/null || echo missing)"
   if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "running" ]; then
     break
   fi

@@ -4,8 +4,10 @@ import {
   createGame,
   getLegalActions,
   heightAt,
+  IllegalMoveError,
   isQueenSurrounded,
   queenCoord,
+  resignGame,
   topAt,
 } from '../../shared/hive/engine';
 import type { Action, Bug, Color, GameState } from '../../shared/types';
@@ -341,5 +343,38 @@ describe('movement rules', () => {
     expect(finished.status).toBe('finished');
     expect(finished.winner).toBe('white');
     expect(finished.finishReason).toBe('queen');
+  });
+});
+
+// Also in the CheckfireGames API suite (api/test/hexabug_engine.test.js),
+// which referees the same rules server-side.
+describe('referee', () => {
+  it('throws on an illegal action and leaves the state unchanged', () => {
+    const state = createGame();
+    const before = JSON.stringify(state);
+    expect(() => applyAction(state, { type: 'place', bug: 'ant', q: 3, r: 3 })).toThrow(IllegalMoveError);
+    expect(() => applyAction(state, { type: 'place', bug: 'ladybug', q: 0, r: 0 })).toThrow(IllegalMoveError);
+    expect(() =>
+      applyAction(state, { type: 'move', from: { q: 0, r: 0 }, to: { q: 1, r: 0 } }),
+    ).toThrow(IllegalMoveError);
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it('gives a finished game no legal actions, and resigning hands the win over', () => {
+    const resigned = resignGame(createGame(), 'white');
+    expect(resigned.status).toBe('finished');
+    expect(resigned.winner).toBe('black');
+    expect(resigned.finishReason).toBe('resign');
+    expect(getLegalActions(resigned)).toEqual([]);
+  });
+
+  it('keeps the state intact through a JSON round trip, as it is stored', () => {
+    let state = createGame({ expansions: true, botLevel: 'skilled' });
+    for (let i = 0; i < 12 && state.status === 'active'; i += 1) {
+      state = JSON.parse(JSON.stringify(applyAction(state, getLegalActions(state)[0]))) as GameState;
+    }
+    expect(state.settings.botLevel).toBe('skilled');
+    expect(state.moveNumber).toBe(12);
+    expect(getLegalActions(state).length).toBeGreaterThan(0);
   });
 });

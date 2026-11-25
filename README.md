@@ -49,10 +49,10 @@ Development data lives in `data/hive.db`; the generated config lives in `config/
 
 ## Deploy to homebridge.local
 
-The deployment target in this repository is `pi@homebridge.local`, with state under `/home/pi/portainer_data/hive`:
+The deployment target in this repository is `pi@homebridge.local`. By default `deploy.ps1` deploys the **`hexabug`** instance: container `hexabug` on port **8086**, Mailpit `hexabug-mailpit` on port **8026**, state under `/home/pi/portainer_data/hexabug`. The original `hive` instance (port 8085, `/home/pi/portainer_data/hive`) is left running alongside it.
 
 ```text
-/home/pi/portainer_data/hive/
+/home/pi/portainer_data/hexabug/
 ├── docker-compose.yml
 ├── .env
 ├── remote-deploy.sh
@@ -63,7 +63,7 @@ The deployment target in this repository is `pi@homebridge.local`, with state un
 └── site/                 # source refreshed by each deploy
 ```
 
-Port **8085** is used because 8080 is already occupied on the target host.
+Ports 8080 and 8085 are already occupied on the target host. To redeploy the original instance instead, run `.\deploy.ps1 -Instance hive -Port 8085 -MailpitPort 8025`.
 
 ### One-command deploy
 
@@ -79,13 +79,13 @@ The script:
 4. builds the Docker image **on the Pi** (correct arm64 native modules),
 5. restarts the container and waits for its health check.
 
-Then open <http://homebridge.local:8085>. The deployment also starts **Mailpit**, a local mail inbox, at <http://homebridge.local:8025> so verification e-mails can be inspected while testing.
+Then open <http://homebridge.local:8086>. The deployment also starts **Mailpit**, a local mail inbox, at <http://homebridge.local:8026> so verification e-mails can be inspected while testing.
 
-The script merges `<RemoteRoot>/.env` instead of replacing it: `HIVE_PORT`, `PUBLIC_URL` and `TZ` are refreshed on every deploy, but mail secrets such as `ZEPTOMAIL_TOKEN` and `SMTP_PASS` are preserved. Add those values once on the host:
+The script merges `<RemoteRoot>/.env` instead of replacing it: `COMPOSE_PROJECT_NAME`, `CONTAINER_NAME`, `IMAGE_NAME`, `HIVE_PORT`, `MAILPIT_UI_PORT`, `PUBLIC_URL` and `TZ` are refreshed on every deploy, but mail secrets such as `ZEPTOMAIL_TOKEN` and `SMTP_PASS` are preserved. Add those values once on the host:
 
 ```bash
 ssh pi@homebridge.local
-nano /home/pi/portainer_data/hive/.env
+nano /home/pi/portainer_data/hexabug/.env
 ```
 
 Useful options:

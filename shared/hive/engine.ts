@@ -1,3 +1,7 @@
+// The CheckfireGames API keeps a plain-JS copy of these rules as the
+// HexaBug referee (api/src/games/hexabug/engine.js, ported at e20c7e3).
+// A rules fix lands in both repositories, with the same test in each
+// (server/tests/engine.test.ts here, api/test/hexabug_engine.test.js there).
 import {
   addCoords,
   commonNeighbors,
