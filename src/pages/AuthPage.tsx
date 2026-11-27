@@ -5,76 +5,63 @@ import { useAuth } from '../auth';
 import { BugIcon } from '../components/BugIcon';
 import { TileVisual } from '../components/HexTile';
 import { LogoMark } from '../components/LogoMark';
-import { useSocket } from '../socket';
 import { useToast } from '../toast';
 
+// Sign-in by email (CheckfireGames API): step 1 sends one email with a
+// 6-digit code and a link; step 2 takes the code. "register" only adds
+// the display-name field, claimed for a new account when it is free.
 type Mode = 'login' | 'register';
 
 export default function AuthPage({ mode }: { mode: Mode }) {
-  const { user, login, register, playAsGuest } = useAuth();
-  const { meta } = useSocket();
+  const { user, requestCode, verifyCode } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [guestBusy, setGuestBusy] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from ?? '/lobby';
   const isRegister = mode === 'register';
-  const guestUpgrade = Boolean(user?.isGuest && isRegister);
 
   useEffect(() => {
-    if (user && !guestUpgrade) navigate(from, { replace: true });
-  }, [user, guestUpgrade, from, navigate]);
+    if (user) navigate(from, { replace: true });
+  }, [user, from, navigate]);
 
-  const submit = async (event: React.FormEvent) => {
+  const message = (caught: unknown, fallback: string) =>
+    caught instanceof ApiError && caught.message ? caught.message : fallback;
+
+  const send = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
-
-    if (isRegister && password !== confirm) {
-      setError('The two passwords do not match.');
-      return;
-    }
-
     setBusy(true);
     try {
-      if (isRegister) {
-        const result = await register({ username, email, password });
-        toast(
-          result.verificationSent
-            ? 'Account created. Check your inbox to verify your e-mail.'
-            : 'Account created. Mail is not configured on this server — ask the admin to verify your account.',
-          'success',
-        );
-      } else {
-        await login(username, password);
-        toast('Welcome back to the hive.', 'success');
-      }
-      navigate(from, { replace: true });
+      await requestCode(email, isRegister ? displayName : undefined);
+      setSent(true);
+      setCode('');
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Try again.');
+      setError(message(caught, 'Could not send the sign-in e-mail. Try again.'));
     } finally {
       setBusy(false);
     }
   };
 
-  const startGuest = async () => {
-    setGuestBusy(true);
+  const confirm = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
+    setBusy(true);
     try {
-      await playAsGuest();
-      navigate('/lobby');
+      await verifyCode(email, code);
+      toast('Welcome to the hive.', 'success');
+      navigate(from, { replace: true });
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not start a guest session.');
+      setError(message(caught, 'That code did not work. Try again.'));
     } finally {
-      setGuestBusy(false);
+      setBusy(false);
     }
   };
 
@@ -87,17 +74,15 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               <LogoMark size={48} />
             </span>
             <div>
-              <div className="eyebrow">Hive Online</div>
-              <h1>
-                {isRegister ? 'Claim a seat at the table.' : 'Back to the hive.'}
-              </h1>
+              <div className="eyebrow">HexaBug</div>
+              <h1>{isRegister ? 'Claim a seat at the table.' : 'Back to the hive.'}</h1>
             </div>
           </div>
 
           <p className="auth-aside-copy">
             {isRegister
-              ? 'An account keeps your rating, your match history and your place on the leaderboard. Verify your e-mail to make your games ranked.'
-              : 'Sign in to reach your tables, your rating and everyone waiting in the lobby.'}
+              ? 'An account keeps your rating, your match history and your place on the leaderboard. It is your Checkfire Games account: no password, just your e-mail.'
+              : 'Sign in with your e-mail to reach your tables, your rating and everyone waiting in the lobby.'}
           </p>
 
           <div className="auth-benefits">
@@ -106,8 +91,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
                 <BugIcon bug="queen" size={22} />
               </span>
               <div>
-                <strong>Ranked Elo</strong>
-                <span>Start at 1200 and climb one verified game at a time.</span>
+                <strong>Rated games</strong>
+                <span>Every game against a player counts, from a 1500 start.</span>
               </div>
             </div>
             <div className="auth-benefit">
@@ -146,54 +131,18 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         <div className="auth-card panel">
           <div className="auth-card-head">
             <div className="eyebrow">{isRegister ? 'New account' : 'Welcome back'}</div>
-            <h2>{isRegister ? 'Create your account' : 'Sign in'}</h2>
+            <h2>{sent ? 'Check your e-mail' : isRegister ? 'Create your account' : 'Sign in'}</h2>
             <p>
-              {isRegister
-                ? 'Choose a name the hive will remember.'
-                : 'Use your username or e-mail address.'}
+              {sent
+                ? `We sent a 6-digit code to ${email}. Type it below, or open the link in the e-mail.`
+                : 'We e-mail you a code. No password needed.'}
             </p>
           </div>
 
-          {guestUpgrade ? (
-            <div className="notice notice-gold">
-              You are currently playing as <strong>{user?.username}</strong>. Creating an account
-              starts a fresh, permanent identity — your guest games and rating stay behind.
-            </div>
-          ) : null}
-
-          {isRegister && meta && !meta.mailConfigured ? (
-            <div className="notice notice-gold">
-              <BugIcon bug="beetle" size={22} />
-              <div>
-                <strong>E-mail delivery is not set up on this server.</strong> You can create an
-                account and play right away, but an admin has to verify your address before your
-                games count for ranking.
-              </div>
-            </div>
-          ) : null}
-
           {error ? <div className="form-error">{error}</div> : null}
 
-          <form className="auth-form" onSubmit={(event) => void submit(event)}>
-            <label className="field">
-              <span className="field-label">{isRegister ? 'Username' : 'Username or e-mail'}</span>
-              <input
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete={isRegister ? 'username' : 'username'}
-                autoFocus
-                required
-                minLength={isRegister ? 3 : 1}
-                maxLength={200}
-                placeholder={isRegister ? 'QueenOfSix' : 'QueenOfSix or you@example.com'}
-                aria-invalid={Boolean(error)}
-              />
-              {isRegister ? (
-                <span className="field-hint">3–20 characters. Letters, numbers, dashes, underscores.</span>
-              ) : null}
-            </label>
-
-            {isRegister ? (
+          {!sent ? (
+            <form className="auth-form" onSubmit={(event) => void send(event)}>
               <label className="field">
                 <span className="field-label">E-mail</span>
                 <input
@@ -201,65 +150,73 @@ export default function AuthPage({ mode }: { mode: Mode }) {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
+                  autoFocus
                   required
                   maxLength={200}
                   placeholder="you@example.com"
+                  aria-invalid={Boolean(error)}
                 />
-                <span className="field-hint">
-                  Used only for verification and account recovery. Never shown to other players.
-                </span>
+                <span className="field-hint">Never shown to other players.</span>
               </label>
-            ) : null}
 
-            <label className="field">
-              <span className="field-label">Password</span>
-              <span className="password-wrap">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  required
-                  minLength={isRegister ? 8 : 1}
-                  maxLength={200}
-                  placeholder={isRegister ? 'At least 8 characters' : 'Your password'}
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </span>
-            </label>
+              {isRegister ? (
+                <label className="field">
+                  <span className="field-label">Display name (optional)</span>
+                  <input
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    autoComplete="nickname"
+                    maxLength={40}
+                    placeholder="QueenOfSix"
+                  />
+                  <span className="field-hint">
+                    Up to 40 characters: letters, numbers, spaces and . _ - &apos;. You can change it later.
+                  </span>
+                </label>
+              ) : null}
 
-            {isRegister ? (
+              <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
+                {busy ? 'Sending…' : 'E-mail me a code'}
+              </button>
+            </form>
+          ) : (
+            <form className="auth-form" onSubmit={(event) => void confirm(event)}>
               <label className="field">
-                <span className="field-label">Confirm password</span>
+                <span className="field-label">Sign-in code</span>
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirm}
-                  onChange={(event) => setConfirm(event.target.value)}
-                  autoComplete="new-password"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
                   required
-                  minLength={8}
-                  maxLength={200}
-                  placeholder="Repeat your password"
+                  pattern="[0-9]{6}"
+                  placeholder="123456"
+                  aria-invalid={Boolean(error)}
                 />
+                <span className="field-hint">The code works for 15 minutes.</span>
               </label>
-            ) : null}
-
-            <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
-              {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
-            </button>
-          </form>
+              <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy || code.length !== 6}>
+                {busy ? 'Signing in…' : 'Sign in'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-block"
+                onClick={() => {
+                  setSent(false);
+                  setError(null);
+                }}
+                disabled={busy}
+              >
+                Use a different e-mail
+              </button>
+            </form>
+          )}
 
           <div className="auth-switch">
             {isRegister ? (
               <>
-                Already have a seat? <Link to="/login">Sign in</Link>
+                Already have an account? <Link to="/login">Sign in</Link>
               </>
             ) : (
               <>
@@ -267,23 +224,6 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               </>
             )}
           </div>
-
-          {meta?.allowGuests !== false ? (
-            <div className="auth-guest">
-              <span className="auth-divider">
-                <span>or</span>
-              </span>
-              <button
-                type="button"
-                className="btn btn-outline btn-block"
-                onClick={() => void startGuest()}
-                disabled={guestBusy}
-              >
-                {guestBusy ? 'Finding a name…' : 'Continue as a guest'}
-              </button>
-              <p>Casual games only. Guest names and results disappear with the session.</p>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

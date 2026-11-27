@@ -14,24 +14,12 @@ import {
   queenCoord,
 } from '../../shared/hive/engine';
 import type { Action, Color, GameState, Position } from '../types';
-import type { User } from '../types';
+import type { PlayerRef } from '../types';
 import type { BoardHitTest } from '../lib/dropTarget';
 import { loserOf, useResultReveal } from '../lib/finishSequence';
 import { useTileDrag } from '../lib/useTileDrag';
 
-const EMPTY_USER = (id: string, username: string): User => ({
-  id,
-  username,
-  email: null,
-  rating: 1200,
-  isGuest: false,
-  isBot: false,
-  emailVerified: true,
-  rankedGames: 0,
-  wins: 0,
-  losses: 0,
-  createdAt: 0,
-});
+const EMPTY_USER = (id: string, username: string): PlayerRef => ({ id, username, isBot: false });
 
 function reasonText(reason: GameState['finishReason']): string {
   switch (reason) {

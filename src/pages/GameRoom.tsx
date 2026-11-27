@@ -16,7 +16,7 @@ import { formatRelative } from '../lib/format';
 import type { BoardHitTest } from '../lib/dropTarget';
 import { loserOf, useResultReveal } from '../lib/finishSequence';
 import { useTileDrag } from '../lib/useTileDrag';
-import { useSocket } from '../socket';
+import { useMatchLive, type LiveEvent } from '../live';
 import { useToast } from '../toast';
 import type {
   Action,
@@ -27,6 +27,7 @@ import type {
 } from '../types';
 import { queenCoord } from '../../shared/hive/engine';
 import { BUG_META } from '../../shared/types';
+import { apiTime } from '../apiTypes';
 import { levelLabel } from '../../shared/difficulty';
 
 function colorName(color: Color): string {
@@ -60,9 +61,10 @@ function finishLabel(reason: GameView['finishReason']): string {
 }
 
 export default function GameRoom() {
+  // :code is a match id, or a 6-letter table code from an invite link
+  // (joined, then replaced by the id).
   const { code = '' } = useParams();
   const { user, refresh } = useAuth();
-  const { socket, connected } = useSocket();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -78,8 +80,11 @@ export default function GameRoom() {
   const [resultDismissed, setResultDismissed] = useState(false);
   const [newGameBusy, setNewGameBusy] = useState(false);
   const finishedRef = useRef<string | null>(null);
-  const actionTimer = useRef<number | null>(null);
   const boardRef = useRef<BoardHitTest | null>(null);
+  const etagRef = useRef('');
+  const lastChatId = useRef(0);
+
+  const isTableCode = /^[A-Za-z2-9]{6}$/.test(code) && !code.includes('-');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,32 +92,20 @@ export default function GameRoom() {
     setResultDismissed(false);
     setSelection(null);
     setChats([]);
+    lastChatId.current = 0;
+    etagRef.current = '';
     try {
-      let view: GameView;
-      try {
-        const result = await api.getGame(code);
-        view = result.game;
-      } catch (caught) {
-        // A private table is invisible until you are seated — try the invite code.
-        if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) {
-          const joined = await api.joinGame(code);
-          view = joined.game;
-        } else {
-          throw caught;
-        }
+      if (isTableCode) {
+        // An invite link: take the empty seat (or open your own match).
+        const joined = await api.joinGame(code);
+        navigate(`/g/${joined.id}`, { replace: true });
+        return;
       }
-
-      const seated =
-        view.players.white?.id === user?.id || view.players.black?.id === user?.id;
-      if (!seated && view.status === 'waiting' && !view.players.black) {
-        try {
-          const joined = await api.joinGame(view.code);
-          view = joined.game;
-        } catch {
-          // Leave them on the table as a spectator if the race was lost.
-        }
+      const result = await api.getGame(code);
+      if (result) {
+        etagRef.current = result.etag;
+        setGame(result.game);
       }
-      setGame(view);
     } catch (caught) {
       setError(
         caught instanceof ApiError
@@ -122,53 +115,73 @@ export default function GameRoom() {
     } finally {
       setLoading(false);
     }
-  }, [code, user?.id]);
+  }, [code, isTableCode, navigate]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!socket || !game) return;
-    let active = true;
-
-    const joinRoom = () => {
-      socket.emit(
-        'game:join',
-        { gameId: game.id },
-        (response: { ok?: boolean; game?: GameView; chats?: ChatMessage[]; error?: string }) => {
-          if (!active) return;
-          if (response?.ok) {
-            if (response.game) setGame(response.game);
-            setChats(response.chats ?? []);
-          } else {
-            toast(response?.error ?? 'Could not join the table channel.', 'error');
-          }
-        },
-      );
-    };
-
-    const onUpdate = (view: GameView) => {
-      if (view.id === game.id) setGame(view);
-    };
-    const onChat = (message: ChatMessage) => {
-      if (message.gameId === game.id) {
-        setChats((current) => [...current.slice(-59), message]);
+  // Re-read the match; a 304 (same ETag) changes nothing.
+  const sync = useCallback(async () => {
+    if (!game) return;
+    try {
+      const result = await api.getGame(game.id, etagRef.current);
+      if (result) {
+        etagRef.current = result.etag;
+        setGame(result.game);
       }
-    };
+    } catch {
+      // A missed poll is retried on the next tick.
+    }
+  }, [game?.id]);
 
-    joinRoom();
-    socket.on('game:update', onUpdate);
-    socket.on('game:chat', onChat);
-    socket.on('connect', joinRoom);
+  const loadChat = useCallback(async () => {
+    if (!game) return;
+    try {
+      const fresh = await api.chat(game.id, lastChatId.current);
+      if (fresh.length) {
+        lastChatId.current = fresh[fresh.length - 1].id;
+        setChats((current) => [...current, ...fresh.filter((m) => !current.some((c) => c.id === m.id))].slice(-100));
+      }
+    } catch {
+      // Chat is optional; the board keeps working.
+    }
+  }, [game?.id]);
 
-    return () => {
-      active = false;
-      socket.off('game:update', onUpdate);
-      socket.off('game:chat', onChat);
-      socket.off('connect', joinRoom);
-    };
-  }, [socket, game?.id, toast]);
+  const onLive = useCallback(
+    (event: LiveEvent) => {
+      if (event.type === 'match_update') {
+        if (!game || event.version > game.version) void sync();
+      } else if (event.type === 'chat') {
+        const m = event.message;
+        lastChatId.current = Math.max(lastChatId.current, m.id);
+        setChats((current) =>
+          current.some((c) => c.id === m.id)
+            ? current
+            : [...current, { id: m.id, userId: m.user.id ?? '', username: m.user.display_name, text: m.body, at: apiTime(m.created_at) }].slice(-100),
+        );
+      }
+    },
+    [game, sync],
+  );
+
+  const { connected } = useMatchLive(game && game.status !== 'abandoned' ? game.id : null, onLive);
+
+  // Polling is the fallback (and catches anything a dropped socket missed):
+  // every 4 s while the socket is down and the match is live, every 30 s
+  // otherwise.
+  useEffect(() => {
+    if (!game || game.status === 'finished' || game.status === 'abandoned') return;
+    const timer = window.setInterval(() => {
+      void sync();
+      if (!connected) void loadChat();
+    }, connected ? 30_000 : 4_000);
+    return () => window.clearInterval(timer);
+  }, [game?.id, game?.status, connected, sync, loadChat]);
+
+  useEffect(() => {
+    void loadChat();
+  }, [loadChat]);
 
   useEffect(() => {
     setSelection(null);
@@ -209,104 +222,88 @@ export default function GameRoom() {
   const spectator = myColor === null;
   const myTurn =
     Boolean(game) && game?.status === 'active' && myColor !== null && game?.state.turn === myColor;
-  const canAct = Boolean(myTurn && connected && !moveBusy);
+  // Moves go over HTTP, so a dropped socket never pauses play.
+  const canAct = Boolean(myTurn && !moveBusy);
+  const canChat = Boolean(game && !spectator && !game.computer && game.status !== 'waiting');
 
   const opponent =
     myColor === 'white' ? game?.players.black : myColor === 'black' ? game?.players.white : null;
 
   const inviteLink = game ? `${window.location.origin}/g/${game.code}` : '';
 
-  const clearActionTimer = useCallback(() => {
-    if (actionTimer.current !== null) {
-      window.clearTimeout(actionTimer.current);
-      actionTimer.current = null;
-    }
-  }, []);
-
-  useEffect(() => () => clearActionTimer(), [clearActionTimer]);
-
   const sendAction = useCallback(
-    (action: Action) => {
-      if (!socket || !game || !canAct) return;
-      clearActionTimer();
+    async (action: Action) => {
+      if (!game || !canAct) return;
       setMoveBusy(true);
       setSelection(null);
-      socket.emit(
-        'game:action',
-        { gameId: game.id, action },
-        (response: { ok?: boolean; error?: string }) => {
-          clearActionTimer();
-          setMoveBusy(false);
-          if (!response?.ok) {
-            toast(response?.error ?? 'That move was refused.', 'error');
-          }
-        },
-      );
-      // The ack can be lost on a flaky connection; never leave the board locked.
-      actionTimer.current = window.setTimeout(() => {
-        actionTimer.current = null;
+      try {
+        // In a match against the AI the reply comes back in this response.
+        const next = await api.act(game.id, action, game.version);
+        etagRef.current = '';
+        setGame(next);
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.code === 'STALE_VERSION') {
+          toast('The table changed under you. It has been refreshed.', 'info');
+        } else {
+          toast(caught instanceof ApiError ? caught.message : 'That move was refused.', 'error');
+        }
+        await sync();
+      } finally {
         setMoveBusy(false);
-      }, 6000);
+      }
     },
-    [socket, game, canAct, toast, clearActionTimer],
+    [game, canAct, toast, sync],
   );
 
   const drag = useTileDrag({
     enabled: canAct,
     boardRef,
-    onAction: sendAction,
+    onAction: (action) => void sendAction(action),
     onSelect: setSelection,
   });
 
   const sendChat = useCallback(
-    (text: string) =>
-      new Promise<boolean>((resolve) => {
-        if (!socket || !game) {
-          resolve(false);
-          return;
-        }
-        socket.emit(
-          'game:chat',
-          { gameId: game.id, text },
-          (response: { ok?: boolean; error?: string }) => {
-            if (response?.ok) {
-              resolve(true);
-            } else {
-              toast(response?.error ?? 'Message not sent.', 'error');
-              resolve(false);
-            }
-          },
-        );
-      }),
-    [socket, game, toast],
+    async (text: string) => {
+      if (!game) return false;
+      try {
+        const message = await api.sendChat(game.id, text);
+        lastChatId.current = Math.max(lastChatId.current, message.id);
+        setChats((current) => (current.some((c) => c.id === message.id) ? current : [...current, message].slice(-100)));
+        return true;
+      } catch (caught) {
+        toast(caught instanceof ApiError ? caught.message : 'Message not sent.', 'error');
+        return false;
+      }
+    },
+    [game, toast],
   );
 
-  const resign = () => {
-    if (!socket || !game || !connected) return;
+  const resign = async () => {
+    if (!game) return;
     setResignBusy(true);
-    socket.emit(
-      'game:resign',
-      { gameId: game.id },
-      (response: { ok?: boolean; error?: string }) => {
-        setResignBusy(false);
-        setResignOpen(false);
-        if (!response?.ok) toast(response?.error ?? 'Could not resign.', 'error');
-      },
-    );
+    try {
+      setGame(await api.resign(game.id));
+      etagRef.current = '';
+    } catch (caught) {
+      toast(caught instanceof ApiError ? caught.message : 'Could not resign.', 'error');
+    } finally {
+      setResignBusy(false);
+      setResignOpen(false);
+    }
   };
 
   const openNewTable = async () => {
     if (!game) return;
     setNewGameBusy(true);
     try {
-      const result = await api.createGame({
-        visibility: game.computer ? 'private' : 'public',
+      const next = await api.createGame({
+        visibility: 'public',
         expansions: game.settings.expansions,
         tournamentOpening: game.settings.tournamentOpening,
-        opponent: game.computer ? 'computer' : 'human',
+        opponent: game.computer ? 'ai' : 'human',
         difficulty: game.botLevel ?? 'auto',
       });
-      navigate(`/g/${result.game.code}`);
+      navigate(`/g/${next.id}`);
     } catch (caught) {
       toast(caught instanceof ApiError ? caught.message : 'Could not open a table.', 'error');
     } finally {
@@ -362,14 +359,12 @@ export default function GameRoom() {
             <span className="game-title-label">Table</span>
             <span className="game-code">#{game.code}</span>
             <Badge tone="green">{statusLabel}</Badge>
-            {game.rankedPotential && !game.players.white?.isGuest ? (
-              <Badge tone="gold">Ranked ready</Badge>
-            ) : null}
+            {!game.computer ? <Badge tone="gold">Rated</Badge> : null}
           </div>
           <div className="game-top-actions">
             <span className={`connection-pill ${connected ? 'is-on' : ''}`}>
               <span className="connection-dot" />
-              {connected ? 'Connected' : 'Reconnecting — moves paused'}
+              {connected ? 'Live' : 'Checking every few seconds'}
             </span>
           </div>
         </div>
@@ -505,7 +500,7 @@ export default function GameRoom() {
             {statusLabel}
           </Badge>
           <Badge tone={game.ranked ? 'gold' : 'muted'} className="game-badge-mode">
-            {game.ranked ? 'Ranked' : 'Casual'}
+            {game.ranked ? 'Rated' : 'Unrated'}
           </Badge>
           {game.computer ? (
             <Badge tone="blue" className="game-badge-optional">
@@ -531,7 +526,7 @@ export default function GameRoom() {
         <div className="game-top-actions">
           <span className={`connection-pill ${connected ? 'is-on' : ''}`}>
             <span className="connection-dot" />
-            {connected ? 'Connected' : 'Reconnecting — moves paused'}
+            {connected ? 'Live' : 'Checking every few seconds'}
           </span>
           <CopyButton value={inviteLink} label="Copy invite link" className="btn btn-ghost btn-sm" />
         </div>
@@ -566,9 +561,11 @@ export default function GameRoom() {
               {game.players[selfColor]?.isBot
                 ? `Computer${game.botLevel ? ` · ${levelLabel(game.botLevel)}` : ''}`
                 : game.players[selfColor]
-                  ? `${game.players[selfColor]!.rating}${
-                      game.players[selfColor]!.isGuest ? ' · Guest' : ' rating'
-                    }`
+                  ? myColor === selfColor && user?.rating != null
+                    ? `${Math.round(user.rating)} rating`
+                    : game.ranked
+                      ? 'Rated game'
+                      : 'Player'
                   : colorName(selfColor)}
               {myColor === selfColor ? <span className="mobile-you">You</span> : null}
             </span>
@@ -606,9 +603,9 @@ export default function GameRoom() {
               {game.players[rivalColor]?.isBot
                 ? `Computer${game.botLevel ? ` · ${levelLabel(game.botLevel)}` : ''}`
                 : game.players[rivalColor]
-                  ? `${game.players[rivalColor]!.rating}${
-                      game.players[rivalColor]!.isGuest ? ' · Guest' : ' rating'
-                    }`
+                  ? game.ranked
+                    ? 'Rated game'
+                    : 'Player'
                   : colorName(rivalColor)}
             </span>
           </div>
@@ -649,6 +646,8 @@ export default function GameRoom() {
 
           <PlayerCard
             player={game.players[selfColor]}
+            rating={myColor === selfColor && user ? user.rating : null}
+            rated={game.ranked}
             color={selfColor}
             isYou={myColor === selfColor}
             active={game.status === 'active' && game.state.turn === selfColor}
@@ -785,8 +784,7 @@ export default function GameRoom() {
                   type="button"
                   className="btn btn-danger-ghost btn-sm"
                   onClick={() => setResignOpen(true)}
-                  disabled={!connected}
-                  title={connected ? undefined : 'Reconnect before resigning.'}
+
                 >
                   Resign
                 </button>
@@ -805,6 +803,8 @@ export default function GameRoom() {
 
           <PlayerCard
             player={game.players[rivalColor]}
+            rating={null}
+            rated={game.ranked}
             color={rivalColor}
             isYou={myColor === rivalColor}
             active={game.status === 'active' && game.state.turn === rivalColor}
@@ -849,7 +849,7 @@ export default function GameRoom() {
                 messages={chats}
                 user={user!}
                 onSend={sendChat}
-                connected={connected}
+                connected={canChat}
               />
             )}
           </div>
@@ -904,7 +904,7 @@ export default function GameRoom() {
               type="button"
               className="btn btn-danger"
               onClick={resign}
-              disabled={resignBusy || !connected}
+              disabled={resignBusy}
             >
               {resignBusy ? 'Resigning…' : 'Resign game'}
             </button>
@@ -943,7 +943,7 @@ export default function GameRoom() {
                 onClick={() => void openNewTable()}
                 disabled={newGameBusy}
               >
-                {newGameBusy ? 'Opening…' : game.computer ? 'Play HiveMind again' : 'Open a new table'}
+                {newGameBusy ? 'Opening…' : game.computer ? 'Play the AI again' : 'Open a new table'}
               </button>
             ) : (
               <Link to="/lobby" className="btn btn-primary">
@@ -973,7 +973,7 @@ export default function GameRoom() {
           </div>
           <div>
             <span>Result</span>
-            <strong>{game.ranked ? 'Ranked' : 'Casual'}</strong>
+            <strong>{game.ranked ? 'Rated' : 'Unrated'}</strong>
           </div>
           <div>
             <span>Finish</span>

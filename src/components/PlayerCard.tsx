@@ -1,4 +1,4 @@
-import type { Color, Hand, User } from '../types';
+import type { Color, Hand, PlayerRef } from '../types';
 import type { BotLevel } from '../../shared/difficulty';
 import { levelLabel } from '../../shared/difficulty';
 import { BugIcon } from './BugIcon';
@@ -19,9 +19,15 @@ export function PlayerCard({
   hand,
   winner,
   botLevel,
+  rating = null,
+  rated = false,
   waitingLabel = 'Waiting for a challenger',
 }: {
-  player: User | null;
+  player: PlayerRef | null;
+  /** The seat's rating, when the page knows it (your own). */
+  rating?: number | null;
+  /** Whether the match counts for rating. */
+  rated?: boolean;
   color: Color;
   isYou: boolean;
   active: boolean;
@@ -65,19 +71,19 @@ export function PlayerCard({
               <div className="player-meta">
                 {player.isBot ? (
                   <>
-                    <span className="rating-value">AI opponent</span>
+                    <span className="rating-value">HexaBug AI</span>
                     <span className="meta-sep">·</span>
-                    <span>casual only</span>
+                    <span>unrated</span>
                   </>
                 ) : (
                   <>
-                    <span className="rating-value">{player.rating}</span>
-                    <span className="meta-sep">·</span>
-                    <span>
-                      {player.rankedGames > 0
-                        ? `${player.wins}W ${player.losses}L`
-                        : 'Unranked'}
-                    </span>
+                    {rating != null ? (
+                      <>
+                        <span className="rating-value">{Math.round(rating)}</span>
+                        <span className="meta-sep">·</span>
+                      </>
+                    ) : null}
+                    <span>{rated ? 'Rated game' : 'Unrated game'}</span>
                   </>
                 )}
               </div>

@@ -1,38 +1,53 @@
 import type { Action, Bug, Color, FinishReason, GameSettings, GameState } from '../shared/types';
-import type { BotDifficulty, BotLevel } from '../shared/difficulty';
+import type { BotLevel } from '../shared/difficulty';
 
+/** The signed-in player, from GET /api/me (see src/apiTypes.ts). */
 export interface User {
   id: string;
+  /** The API display name (unique), shown everywhere a username was. */
   username: string;
   email?: string | null;
-  rating: number;
-  isGuest: boolean;
-  isBot: boolean;
-  emailVerified: boolean;
+  /** HexaBug Glicko-2 rating, or null before the first rated game. */
+  rating: number | null;
+  ratingRd: number | null;
+  provisional: boolean;
   rankedGames: number;
-  wins: number;
-  losses: number;
-  theme?: 'dark' | 'light';
+  openMatches: number;
+  finishedMatches: number;
+  /** Always false for a player session; guests have their own session (phase 4). */
+  isGuest: boolean;
+  isTest: boolean;
   createdAt: number;
+}
+
+/** A seat in a match. The AI and guests have no account: id is null. */
+export interface PlayerRef {
+  id: string | null;
+  username: string;
+  isBot: boolean;
+  isGuest?: boolean;
 }
 
 export interface GameSummary {
   id: string;
   code: string;
   status: 'waiting' | 'active' | 'finished' | 'abandoned';
+  /** Rated: a match between two players (until it ends before both have moved). */
   ranked: boolean;
-  rankedPotential: boolean;
+  /** True when black is the HexaBug AI. */
   computer: boolean;
   botLevel: BotLevel | null;
   visibility: 'public' | 'private';
   createdAt: number;
   updatedAt: number;
-  players: { white: User | null; black: User | null };
+  players: { white: PlayerRef | null; black: PlayerRef | null };
   settings: GameSettings;
   turn: Color;
   moveNumber: number;
   winner: Color | null;
   finishReason: FinishReason | null;
+  /** Goes up on every change; actions send it back as expected_version. */
+  version: number;
 }
 
 export interface GameView extends GameSummary {
@@ -40,19 +55,10 @@ export interface GameView extends GameSummary {
   legalActions: Action[];
 }
 
-export interface LobbySnapshot {
-  open: GameSummary[];
-  live: GameSummary[];
-  counts: { waiting: number; active: number };
-  online: number;
-}
-
 export interface ChatMessage {
-  id: string;
-  gameId: string;
+  id: number;
   userId: string;
   username: string;
-  isGuest: boolean;
   text: string;
   at: number;
 }
@@ -61,26 +67,10 @@ export interface LeaderboardEntry {
   rank: number | null;
   id: string;
   username: string;
-  rating: number;
+  rating: number | null;
+  ratingRd: number | null;
   games: number;
-  wins: number;
-  losses: number;
-}
-
-export interface MetaInfo {
-  allowGuests: boolean;
-  requireVerifiedForRanked: boolean;
-  mailConfigured: boolean;
-  publicUrl: string;
-  online: number;
-  computer: {
-    enabled: boolean;
-    name: string;
-    ai: boolean;
-    model: string | null;
-    /** `auto` scales with the player's rating; a level is pinned server-side. */
-    difficulty: BotDifficulty;
-  };
+  provisional: boolean;
 }
 
 export type Position = { kind: 'bug'; bug: Bug } | { kind: 'cell'; coord: { q: number; r: number } } | null;

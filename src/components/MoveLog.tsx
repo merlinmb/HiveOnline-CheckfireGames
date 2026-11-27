@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import type { Color, HistoryEntry, User } from '../types';
+import type { Color, HistoryEntry, PlayerRef } from '../types';
 import { BUG_META } from '../../shared/types';
 
 function playerLabel(
   color: Color,
   viewerColor: Color | null,
-  players: { white: User | null; black: User | null },
+  players: { white: PlayerRef | null; black: PlayerRef | null },
 ): string {
   if (viewerColor === color) return 'You';
   const name = players[color]?.username;
@@ -19,7 +19,7 @@ export function MoveLog({
   viewerColor,
 }: {
   history: HistoryEntry[];
-  players: { white: User | null; black: User | null };
+  players: { white: PlayerRef | null; black: PlayerRef | null };
   viewerColor: Color | null;
 }) {
   const bodyRef = useRef<HTMLDivElement>(null);

@@ -5,7 +5,6 @@ import { ApiError } from '../api';
 import { BugIcon } from '../components/BugIcon';
 import { HiveBoard } from '../components/HiveBoard';
 import { LogoMark } from '../components/LogoMark';
-import { useSocket } from '../socket';
 import { useToast } from '../toast';
 import { createGame } from '../../shared/hive/engine';
 import { coordKey } from '../../shared/hex';
@@ -53,24 +52,9 @@ function useDemoGame() {
 }
 
 export default function Landing() {
-  const { user, playAsGuest } = useAuth();
-  const { meta, online } = useSocket();
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const [guestBusy, setGuestBusy] = useState(false);
+  const { user } = useAuth();
   const demo = useDemoGame();
 
-  const startGuest = async () => {
-    setGuestBusy(true);
-    try {
-      await playAsGuest();
-      navigate('/lobby');
-    } catch (error) {
-      toast(error instanceof ApiError ? error.message : 'Could not start a guest session.', 'error');
-    } finally {
-      setGuestBusy(false);
-    }
-  };
 
   return (
     <div className="landing">
@@ -78,7 +62,7 @@ export default function Landing() {
         <div className="hero-copy">
           <div className="eyebrow hero-eyebrow">
             <span className="eyebrow-rule" />
-            A self-hosted hive
+            Part of Checkfire Games
           </div>
           <h1>
             Two players.
@@ -98,17 +82,6 @@ export default function Landing() {
               </Link>
             ) : (
               <>
-                {meta?.allowGuests !== false ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-lg"
-                    onClick={() => void startGuest()}
-                    disabled={guestBusy}
-                  >
-                    {guestBusy ? 'Finding a name…' : 'Play as a guest'}
-                    <span aria-hidden="true">→</span>
-                  </button>
-                ) : null}
                 <Link to="/register" className="btn btn-ghost btn-lg">
                   Create an account
                 </Link>
@@ -120,22 +93,17 @@ export default function Landing() {
             {user ? (
               <span>
                 Signed in as <strong>{user.username}</strong>
-                {user.isGuest ? ' · guest session' : ` · ${user.rating} rating`}
+                {user.rating != null ? ` · ${Math.round(user.rating)} rating` : ' · not rated yet'}
               </span>
             ) : (
               <span>
-                Free to play. Guests can jump straight in; accounts unlock ranked games and a
-                permanent rating.
+                Free to play with a Checkfire Games account: sign in with your e-mail, no
+                password.
               </span>
             )}
           </div>
 
           <div className="hero-stats">
-            <div className="hero-stat">
-              <span className="hero-stat-value">{online > 0 ? online : '—'}</span>
-              <span className="hero-stat-label">players online</span>
-            </div>
-            <div className="hero-stat-divider" />
             <div className="hero-stat">
               <span className="hero-stat-value">11</span>
               <span className="hero-stat-label">tiles per side</span>
@@ -385,16 +353,6 @@ export default function Landing() {
               </Link>
             ) : (
               <>
-                {meta?.allowGuests !== false ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-lg"
-                    onClick={() => void startGuest()}
-                    disabled={guestBusy}
-                  >
-                    {guestBusy ? 'One moment…' : 'Play as a guest'}
-                  </button>
-                ) : null}
                 <Link to="/register" className="btn btn-ghost btn-lg">
                   Create an account
                 </Link>

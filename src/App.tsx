@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { LogoMark } from './components/LogoMark';
-import { SocketProvider } from './socket';
 import { ThemeProvider } from './theme';
 import { ToastProvider } from './toast';
 import AuthPage from './pages/AuthPage';
@@ -15,7 +14,6 @@ import Lobby from './pages/Lobby';
 import NotFound from './pages/NotFound';
 import Profile from './pages/Profile';
 import Rules from './pages/Rules';
-import VerifyPage from './pages/Verify';
 
 function ScrollToTop() {
   const location = useLocation();
@@ -58,7 +56,7 @@ function AppRoutes() {
         <Route index element={<Landing />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
-        <Route path="verify" element={<VerifyPage />} />
+        <Route path="verify" element={<Navigate to="/login" replace />} />
         <Route path="leaderboard" element={<Leaderboard />} />
         <Route path="rules" element={<Rules />} />
         <Route path="local" element={<Hotseat />} />
@@ -97,10 +95,8 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <ThemeProvider>
-          <SocketProvider>
-            <ScrollToTop />
-            <AppRoutes />
-          </SocketProvider>
+          <ScrollToTop />
+          <AppRoutes />
         </ThemeProvider>
       </AuthProvider>
     </ToastProvider>

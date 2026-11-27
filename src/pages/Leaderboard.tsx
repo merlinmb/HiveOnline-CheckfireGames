@@ -5,7 +5,6 @@ import { useAuth } from '../auth';
 import { BugIcon } from '../components/BugIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Badge, EmptyState, Spinner } from '../components/Ui';
-import { winRate } from '../lib/format';
 import type { LeaderboardEntry } from '../types';
 
 function rankMedal(rank: number): string {
@@ -24,21 +23,26 @@ function rankMedal(rank: number): string {
   }
 }
 
+const shown = (rating: number | null) => (rating == null ? '—' : String(Math.round(rating)));
+
+// The API ladder (GET /api/hexabug/leaderboard): Glicko-2, top 50, no test
+// or deleted accounts. It needs a signed-in player.
 export default function Leaderboard() {
   const { user } = useAuth();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-  const [me, setMe] = useState<LeaderboardEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     api
       .leaderboard()
       .then((result) => {
-        if (!active) return;
-        setEntries(result.entries);
-        setMe(result.me);
+        if (active) setEntries(result);
       })
       .catch((caught: unknown) => {
         if (!active) return;
@@ -50,11 +54,12 @@ export default function Leaderboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.id]);
 
+  const me = user ? entries.find((entry) => entry.id === user.id) ?? null : null;
   const podium = entries.slice(0, 3);
   const rest = entries.slice(3);
-  const topRating = entries[0]?.rating;
+  const topRating = entries[0]?.rating ?? null;
 
   return (
     <div className="page leaderboard-page">
@@ -63,17 +68,17 @@ export default function Leaderboard() {
           <div className="eyebrow">The ladder</div>
           <h1>Who owns the hive?</h1>
           <p>
-            Every verified, ranked game moves the needle. Ratings start at 1200; the top of this
-            table is earned one surround at a time.
+            Every game against a player moves the needle once both of you have moved. Ratings use
+            Glicko-2 and start at 1500; the top of this table is earned one surround at a time.
           </p>
         </div>
         <div className="lobby-head-stats">
           <div className="head-stat">
             <span className="head-stat-value">{entries.length}</span>
-            <span className="head-stat-label">ranked players</span>
+            <span className="head-stat-label">rated players</span>
           </div>
           <div className="head-stat">
-            <span className="head-stat-value">{topRating ?? '—'}</span>
+            <span className="head-stat-value">{shown(topRating)}</span>
             <span className="head-stat-label">top rating</span>
           </div>
           {me?.rank ? (
@@ -85,7 +90,7 @@ export default function Leaderboard() {
         </div>
       </header>
 
-      {loading ? (
+      {!user ? null : loading ? (
         <div className="panel">
           <Spinner label="Counting the swarm…" />
         </div>
@@ -93,11 +98,8 @@ export default function Leaderboard() {
         <div className="form-error">{error}</div>
       ) : entries.length === 0 ? (
         <div className="panel leaderboard-empty">
-          <EmptyState
-            title="The ladder is empty"
-            icon={<BugIcon bug="queen" size={52} />}
-          >
-            No ranked games have been completed yet. Verify your account, find a verified opponent
+          <EmptyState title="The ladder is empty" icon={<BugIcon bug="queen" size={52} />}>
+            No rated games have been completed yet. Open a table, finish a game against a player,
             and you could be the first name on this board.
           </EmptyState>
           <div className="button-row centered">
@@ -111,7 +113,7 @@ export default function Leaderboard() {
           <div className="podium-grid">
             {podium.map((entry) => (
               <article
-                className={`podium-card podium-${entry.rank} ${entry.id === user?.id ? 'is-you' : ''}`}
+                className={`podium-card podium-${entry.rank} ${entry.id === user.id ? 'is-you' : ''}`}
                 key={entry.id}
               >
                 <div className="podium-rank">{rankMedal(entry.rank ?? 0)}</div>
@@ -124,13 +126,13 @@ export default function Leaderboard() {
                   ) : null}
                 </div>
                 <h3>{entry.username}</h3>
-                <div className="podium-rating">{entry.rating}</div>
+                <div className="podium-rating">{shown(entry.rating)}</div>
                 <div className="podium-meta">
-                  <span>{entry.games} ranked</span>
+                  <span>{entry.games} rated</span>
                   <span>·</span>
-                  <span>{winRate(entry.wins, entry.losses)} win rate</span>
+                  <span>± {shown(entry.ratingRd)}</span>
                 </div>
-                {entry.id === user?.id ? <Badge tone="gold">You</Badge> : null}
+                {entry.id === user.id ? <Badge tone="gold">You</Badge> : null}
               </article>
             ))}
           </div>
@@ -138,11 +140,11 @@ export default function Leaderboard() {
           <section className="panel ladder-panel">
             <div className="ladder-head">
               <div>
-                <h2>The top 100</h2>
-                <p>Ratings update as soon as a ranked game finishes.</p>
+                <h2>The top 50</h2>
+                <p>Ratings update as soon as a rated game finishes.</p>
               </div>
               <span className="ladder-legend">
-                <span className="legend-dot" /> verified accounts only
+                <span className="legend-dot" /> provisional for the first 5 games
               </span>
             </div>
 
@@ -157,38 +159,34 @@ export default function Leaderboard() {
                   Games
                 </span>
                 <span role="columnheader" className="ladder-num ladder-hide-sm">
-                  W / L
+                  ±
                 </span>
                 <span role="columnheader" className="ladder-num ladder-hide-xs">
-                  Win rate
+                  Status
                 </span>
               </div>
 
               {rest.map((entry) => (
-                <div
-                  className={`ladder-row ${entry.id === user?.id ? 'is-you' : ''}`}
-                  role="row"
-                  key={entry.id}
-                >
+                <div className={`ladder-row ${entry.id === user.id ? 'is-you' : ''}`} role="row" key={entry.id}>
                   <span className="ladder-rank" role="cell">
                     {entry.rank}
                   </span>
                   <span className="ladder-player" role="cell">
                     <PlayerAvatar name={entry.username} size={32} />
                     <span className="ladder-name">{entry.username}</span>
-                    {entry.id === user?.id ? <Badge tone="gold">You</Badge> : null}
+                    {entry.id === user.id ? <Badge tone="gold">You</Badge> : null}
                   </span>
                   <span className="ladder-rating" role="cell">
-                    {entry.rating}
+                    {shown(entry.rating)}
                   </span>
                   <span className="ladder-num ladder-hide-sm" role="cell">
                     {entry.games}
                   </span>
                   <span className="ladder-num ladder-hide-sm" role="cell">
-                    {entry.wins} / {entry.losses}
+                    {shown(entry.ratingRd)}
                   </span>
                   <span className="ladder-num ladder-hide-xs" role="cell">
-                    {winRate(entry.wins, entry.losses)}
+                    {entry.provisional ? 'Provisional' : 'Established'}
                   </span>
                 </div>
               ))}
@@ -214,51 +212,37 @@ export default function Leaderboard() {
       {user ? (
         <section className="panel your-standing">
           <div className="your-standing-left">
-            <PlayerAvatar name={user.username} size={52} isGuest={user.isGuest} />
+            <PlayerAvatar name={user.username} size={52} />
             <div>
               <div className="eyebrow">Your standing</div>
               <h2>{user.username}</h2>
               <p>
-                {user.isGuest
-                  ? 'Guest sessions do not appear on the ladder. Create an account to start a rating.'
-                  : user.emailVerified
-                    ? me?.rank
-                      ? `Ranked #${me.rank} of ${entries.length} with ${me.games} ranked games played.`
-                      : 'Your rating is ready — finish a ranked game to enter the table.'
-                    : 'Verify your e-mail address to make your games count for ranking.'}
+                {me?.rank
+                  ? `Ranked #${me.rank} of ${entries.length} with ${me.games} rated games played.`
+                  : user.rankedGames > 0
+                    ? 'Rated, but not in the top 50 yet.'
+                    : 'Finish a game against a player to get a rating.'}
               </p>
             </div>
           </div>
           <div className="your-standing-stats">
             <div>
               <span>Rating</span>
-              <strong>{me?.rating ?? user.rating}</strong>
+              <strong>{shown(me?.rating ?? user.rating)}</strong>
             </div>
             <div>
-              <span>Ranked</span>
+              <span>Rated games</span>
               <strong>{me?.games ?? user.rankedGames}</strong>
             </div>
             <div>
-              <span>Record</span>
-              <strong>
-                {(me?.wins ?? user.wins)}–{(me?.losses ?? user.losses)}
-              </strong>
+              <span>±</span>
+              <strong>{shown(me?.ratingRd ?? user.ratingRd)}</strong>
             </div>
           </div>
           <div className="button-row">
-            {user.isGuest ? (
-              <Link to="/register" className="btn btn-primary btn-sm">
-                Create an account
-              </Link>
-            ) : !user.emailVerified ? (
-              <Link to="/profile" className="btn btn-primary btn-sm">
-                Verify e-mail
-              </Link>
-            ) : (
-              <Link to="/lobby" className="btn btn-primary btn-sm">
-                Play a ranked game
-              </Link>
-            )}
+            <Link to="/lobby" className="btn btn-primary btn-sm">
+              Play a rated game
+            </Link>
           </div>
         </section>
       ) : (
@@ -268,9 +252,9 @@ export default function Leaderboard() {
               <BugIcon bug="ant" size={40} />
             </span>
             <div>
-              <div className="eyebrow">Not on the ladder yet</div>
-              <h2>Play a ranked game</h2>
-              <p>Create an account and verify your e-mail to earn a rating and a place here.</p>
+              <div className="eyebrow">Sign in to see the ladder</div>
+              <h2>Play a rated game</h2>
+              <p>Sign in with your e-mail to see the ladder, earn a rating and a place on it.</p>
             </div>
           </div>
           <div className="button-row">

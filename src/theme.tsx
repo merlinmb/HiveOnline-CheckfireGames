@@ -62,26 +62,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
-  // The account preference wins once per sign-in. Local toggles update the
-  // account too, so we must not re-apply a stale `user.theme` afterwards.
-  useEffect(() => {
-    if (!user) {
-      syncedUser.current = null;
-      return;
-    }
-    if (syncedUser.current === user.id) return;
-    syncedUser.current = user.id;
-    if (isTheme(user.theme)) setThemeState(user.theme);
-  }, [user]);
 
   const setTheme = useCallback(
     (next: Theme) => {
+      // Kept on this device; the CheckfireGames account has no theme.
       setThemeState(next);
-      if (user) {
-        api.updatePreferences({ theme: next }).catch(() => undefined);
-      }
     },
-    [user],
+    [],
   );
 
   const toggleTheme = useCallback(() => {

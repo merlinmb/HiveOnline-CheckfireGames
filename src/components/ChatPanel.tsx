@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChatMessage, User } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Badge } from './Ui';
 
 function timeLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString(undefined, {
@@ -53,11 +52,10 @@ export function ChatPanel({
             const own = message.userId === user.id;
             return (
               <div className={`chat-row ${own ? 'is-own' : ''}`} key={message.id}>
-                <PlayerAvatar name={message.username} size={28} isGuest={message.isGuest} />
+                <PlayerAvatar name={message.username} size={28} />
                 <div className="chat-bubble-wrap">
                   <div className="chat-meta">
                     <strong>{own ? 'You' : message.username}</strong>
-                    {message.isGuest ? <Badge tone="muted">Guest</Badge> : null}
                     <span>{timeLabel(message.at)}</span>
                   </div>
                   <div className="chat-bubble">{message.text}</div>
@@ -78,7 +76,7 @@ export function ChatPanel({
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={280}
-          placeholder={connected ? 'Message the table…' : 'Reconnecting…'}
+          placeholder={connected ? 'Message the table…' : 'Only the two players can write here'}
           aria-label="Chat message"
           disabled={!connected}
         />

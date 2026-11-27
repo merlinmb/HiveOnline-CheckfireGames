@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { useSocket } from '../socket';
 import { useTheme } from '../theme';
 import { LogoMark } from './LogoMark';
 import { PlayerAvatar } from './PlayerAvatar';
 
 export function Layout() {
   const { user, logout } = useAuth();
-  const { online, connected } = useSocket();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -59,7 +57,7 @@ export function Layout() {
 
       <header className="site-header">
         <div className="header-inner">
-          <Link to={user ? '/lobby' : '/'} className="brand" aria-label="Hive Online home">
+          <Link to={user ? '/lobby' : '/'} className="brand" aria-label="HexaBug home">
             <LogoMark size={40} />
             <span className="brand-type">
               <span className="brand-name">HIVE</span>
@@ -72,13 +70,6 @@ export function Layout() {
           </nav>
 
           <div className="header-actions">
-            {user && connected ? (
-              <span className="online-pill" title={`${online} players online`}>
-                <span className="online-dot" />
-                {online}
-              </span>
-            ) : null}
-
             {user ? (
               <>
                 <Link to="/profile" className="user-chip">

@@ -5,17 +5,24 @@ import { useAuth } from '../auth';
 import { BugIcon } from '../components/BugIcon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Badge, EmptyState, Spinner, Toggle } from '../components/Ui';
-import { useSocket } from '../socket';
 import { useToast } from '../toast';
 import { formatRelative, plural } from '../lib/format';
-import type { Color, GameSummary, LobbySnapshot } from '../types';
+import type { Color, GameSummary } from '../types';
 import {
   BOT_LEVELS,
   levelForRating,
   levelLabel,
+  type BotLevel,
   tuningFor,
   type BotDifficulty,
 } from '../../shared/difficulty';
+
+// The level the API seats for "auto": HiveOnline's Elo thresholds moved up
+// by 300 for the API's Glicko-2 scale (start 1500), so a new player meets
+// "skilled" (API games/hexabug/difficulty.js).
+function apiAutoLevel(rating: number | null): BotLevel {
+  return rating == null ? 'skilled' : levelForRating(rating - 300);
+}
 
 function myColor(game: GameSummary, userId: string): Color | null {
   if (game.players.white?.id === userId) return 'white';
@@ -26,10 +33,8 @@ function myColor(game: GameSummary, userId: string): Color | null {
 function GameSettingsBadges({ game }: { game: GameSummary }) {
   return (
     <span className="settings-badges">
-      <Badge tone={game.ranked ? 'gold' : game.rankedPotential ? 'green' : 'muted'}>
-        {game.ranked ? 'Ranked' : game.rankedPotential ? 'Ranked if verified' : 'Casual'}
-      </Badge>
-      {game.computer ? <Badge tone="blue">vs Computer</Badge> : null}
+      <Badge tone={game.computer ? 'muted' : 'gold'}>{game.computer ? 'Unrated' : 'Rated'}</Badge>
+      {game.computer ? <Badge tone="blue">vs AI</Badge> : null}
       {game.computer && game.botLevel ? (
         <Badge tone="gold">{levelLabel(game.botLevel)}</Badge>
       ) : null}
@@ -61,12 +66,7 @@ function OpenTableCard({
           />
           <div className="table-host-copy">
             <strong>{host?.username ?? 'Unknown host'}</strong>
-            <span>
-              {host?.isGuest ? 'Guest' : `${host?.rating ?? 1200} rating`}
-              {host && host.rankedGames > 0
-                ? ` · ${host.wins}W ${host.losses}L`
-                : ' · no ranked games'}
-            </span>
+            <span>Host</span>
           </div>
         </div>
         <span className="table-code">#{game.code}</span>
@@ -92,53 +92,12 @@ function OpenTableCard({
   );
 }
 
-function LiveTableCard({ game }: { game: GameSummary }) {
-  const white = game.players.white;
-  const black = game.players.black;
-  return (
-    <Link to={`/g/${game.code}`} className="live-card">
-      <div className="live-card-top">
-        <Badge tone={game.ranked ? 'gold' : 'muted'}>{game.ranked ? 'Ranked' : 'Casual'}</Badge>
-        <span className="live-move">Move {game.moveNumber}</span>
-      </div>
-      <div className="live-players">
-        <div className="live-player">
-          <span className="color-chip color-chip-white" />
-          <PlayerAvatar
-            name={white?.username ?? 'Ivory'}
-            size={30}
-            isGuest={Boolean(white?.isGuest)}
-          />
-          <span>{white?.username ?? 'Ivory'}</span>
-        </div>
-        <span className="live-versus">vs</span>
-        <div className="live-player">
-          <span className="color-chip color-chip-black" />
-          <PlayerAvatar
-            name={black?.username ?? 'Onyx'}
-            size={30}
-            isGuest={Boolean(black?.isGuest)}
-          />
-          <span>{black?.username ?? 'Onyx'}</span>
-        </div>
-      </div>
-      <div className="live-foot">
-        <span className={`turn-pill turn-pill-${game.turn}`}>
-          <span className="turn-dot is-active" />
-          {game.turn === 'white' ? 'Ivory' : 'Onyx'} to move
-        </span>
-        <span className="watch-link">Watch →</span>
-      </div>
-    </Link>
-  );
-}
-
 function MyGameRow({ game, userId }: { game: GameSummary; userId: string }) {
   const color = myColor(game, userId);
   const opponent = color === 'white' ? game.players.black : game.players.white;
   const myTurn = color !== null && game.status === 'active' && game.turn === color;
   return (
-    <Link to={`/g/${game.code}`} className={`my-game-row ${myTurn ? 'is-your-turn' : ''}`}>
+    <Link to={`/g/${game.id}`} className={`my-game-row ${myTurn ? 'is-your-turn' : ''}`}>
       <span className={`my-game-color color-chip color-chip-${color ?? 'white'}`} />
       <div className="my-game-copy">
         <strong>
@@ -151,7 +110,7 @@ function MyGameRow({ game, userId }: { game: GameSummary; userId: string }) {
             : myTurn
               ? 'Your move'
               : game.computer
-                ? `${opponent?.username ?? 'Computer'} is thinking`
+                ? `${opponent?.username ?? 'The AI'} is thinking`
                 : `${game.turn === 'white' ? 'Ivory' : 'Onyx'} to move`}
         </span>
       </div>
@@ -166,14 +125,14 @@ function ResultRow({ game, userId }: { game: GameSummary; userId: string }) {
   const draw = !game.winner;
   const opponent = color === 'white' ? game.players.black : game.players.white;
   return (
-    <Link to={`/g/${game.code}`} className="result-row">
+    <Link to={`/g/${game.id}`} className="result-row">
       <span className={`result-pill ${draw ? 'is-draw' : won ? 'is-win' : 'is-loss'}`}>
         {draw ? 'D' : won ? 'W' : 'L'}
       </span>
       <div className="result-copy">
         <strong>vs {opponent?.username ?? 'Unknown'}</strong>
         <span>
-          {game.ranked ? 'Ranked' : game.computer ? 'Computer · casual' : 'Casual'} ·{' '}
+          {game.ranked ? 'Rated' : game.computer ? 'AI · unrated' : 'Unrated'} ·{' '}
           {formatRelative(game.updatedAt)}
         </span>
       </div>
@@ -184,11 +143,10 @@ function ResultRow({ game, userId }: { game: GameSummary; userId: string }) {
 
 export default function Lobby() {
   const { user } = useAuth();
-  const { lobbyVersion, connected, online, meta } = useSocket();
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const [lobby, setLobby] = useState<LobbySnapshot | null>(null);
+  const [open, setOpen] = useState<GameSummary[] | null>(null);
   const [mine, setMine] = useState<{
     active: GameSummary[];
     recent: GameSummary[];
@@ -209,8 +167,8 @@ export default function Lobby() {
     async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        const [snapshot, own] = await Promise.all([api.lobby(), api.myGames()]);
-        setLobby(snapshot);
+        const [tables, own] = await Promise.all([api.openTables(), api.myGames()]);
+        setOpen(tables);
         setMine(own);
         setLoadError(null);
       } catch (error) {
@@ -227,13 +185,9 @@ export default function Lobby() {
     void load();
   }, [load]);
 
+  // No lobby push in the API: poll while the page is open.
   useEffect(() => {
-    if (lobbyVersion === 0) return;
-    void load(true);
-  }, [lobbyVersion, load]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => void load(true), 30_000);
+    const timer = window.setInterval(() => void load(true), 15_000);
     return () => window.clearInterval(timer);
   }, [load]);
 
@@ -247,8 +201,8 @@ export default function Lobby() {
     }
     setJoining(clean);
     try {
-      const result = await api.joinGame(clean);
-      navigate(`/g/${result.game.code}`);
+      const game = await api.joinGame(clean);
+      navigate(`/g/${game.id}`);
     } catch (error) {
       toast(error instanceof ApiError ? error.message : 'Could not join that table.', 'error');
     } finally {
@@ -259,8 +213,21 @@ export default function Lobby() {
   const quickMatch = async () => {
     setQuickBusy(true);
     try {
-      const result = await api.quickMatch({ expansions, tournamentOpening });
-      navigate(`/g/${result.game.code}`);
+      // The oldest open table with the same settings, else a new public one.
+      const tables = (await api.openTables())
+        .filter((t) => t.settings.expansions === expansions && t.settings.tournamentOpening === tournamentOpening)
+        .reverse();
+      for (const table of tables) {
+        try {
+          const game = await api.joinGame(table.code);
+          navigate(`/g/${game.id}`);
+          return;
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.code !== 'MATCH_FULL') throw error;
+        }
+      }
+      const game = await api.createGame({ visibility: 'public', expansions, tournamentOpening });
+      navigate(`/g/${game.id}`);
     } catch (error) {
       toast(error instanceof ApiError ? error.message : 'Quick match failed.', 'error');
     } finally {
@@ -271,8 +238,8 @@ export default function Lobby() {
   const create = async () => {
     setCreateBusy(true);
     try {
-      const result = await api.createGame({ visibility, expansions, tournamentOpening });
-      navigate(`/g/${result.game.code}`);
+      const game = await api.createGame({ visibility, expansions, tournamentOpening });
+      navigate(`/g/${game.id}`);
     } catch (error) {
       toast(error instanceof ApiError ? error.message : 'Could not open a table.', 'error');
     } finally {
@@ -283,30 +250,23 @@ export default function Lobby() {
   const playComputer = async () => {
     setComputerBusy(true);
     try {
-      const result = await api.createGame({
-        opponent: 'computer',
-        expansions,
-        tournamentOpening,
-        difficulty,
-      });
-      navigate(`/g/${result.game.code}`);
+      const game = await api.createGame({ opponent: 'ai', expansions, tournamentOpening, difficulty });
+      navigate(`/g/${game.id}`);
     } catch (error) {
-      toast(error instanceof ApiError ? error.message : 'Could not start a computer game.', 'error');
+      toast(error instanceof ApiError ? error.message : 'Could not start a game against the AI.', 'error');
     } finally {
       setComputerBusy(false);
     }
   };
 
-  const openCount = lobby?.open.length ?? 0;
+  const openCount = open?.length ?? 0;
   const activeGames = mine?.active ?? [];
   const yourTurn = activeGames.filter(
     (game) => game.status === 'active' && game.turn === myColor(game, user.id),
   ).length;
 
-  const autoLevel = levelForRating(user.rating);
-  const serverDifficulty = meta?.computer.difficulty ?? 'auto';
-  const seatedLevel =
-    serverDifficulty !== 'auto' ? serverDifficulty : difficulty === 'auto' ? autoLevel : difficulty;
+  const autoLevel = apiAutoLevel(user.rating);
+  const seatedLevel = difficulty === 'auto' ? autoLevel : difficulty;
 
   return (
     <div className="page lobby-page">
@@ -322,29 +282,19 @@ export default function Lobby() {
         </div>
         <div className="lobby-head-stats">
           <div className="head-stat">
-            <span className="head-stat-value">{online}</span>
-            <span className="head-stat-label">online</span>
+            <span className="head-stat-value">{yourTurn}</span>
+            <span className="head-stat-label">your move</span>
           </div>
           <div className="head-stat">
             <span className="head-stat-value">{openCount}</span>
             <span className="head-stat-label">open tables</span>
           </div>
           <div className="head-stat">
-            <span className="head-stat-value">{lobby?.counts.active ?? 0}</span>
-            <span className="head-stat-label">games live</span>
+            <span className="head-stat-value">{activeGames.length}</span>
+            <span className="head-stat-label">your tables</span>
           </div>
         </div>
       </header>
-
-      {!user.isGuest && !user.emailVerified ? (
-        <div className="notice notice-gold lobby-notice">
-          <BugIcon bug="queen" size={22} />
-          <div>
-            <strong>Your account is not verified yet.</strong> You can play everything, but only
-            verified accounts earn ranked Elo. <Link to="/profile">Finish verification →</Link>
-          </div>
-        </div>
-      ) : null}
 
       {yourTurn > 0 ? (
         <div className="notice notice-green lobby-notice">
@@ -407,20 +357,18 @@ export default function Lobby() {
             </button>
           </div>
 
-          {meta?.computer.enabled ? (
             <div className="start-quick start-computer">
               <div>
-                <strong>Play {meta.computer.name}</strong>
+                <strong>Play the HexaBug AI</strong>
                 <span>
-                  {meta.computer.ai && meta.computer.model
-                    ? `A private casual game against the house AI, powered by ${meta.computer.model}.`
-                    : 'A private casual game against the built-in computer opponent.'}{' '}
-                  Seated at <b>{levelLabel(seatedLevel)}</b>
-                  {serverDifficulty === 'auto' && difficulty === 'auto'
-                    ? ` to match your ${user.rating} rating.`
+                  A private, unrated game. You play Ivory and move first. Seated at{' '}
+                  <b>{levelLabel(seatedLevel)}</b>
+                  {difficulty === 'auto'
+                    ? user.rating != null
+                      ? ` to match your ${Math.round(user.rating)} rating.`
+                      : ' for a new player.'
                     : '.'}
                 </span>
-                {serverDifficulty === 'auto' ? (
                   <label className="difficulty-pick">
                     <span>Difficulty</span>
                     <select
@@ -428,7 +376,7 @@ export default function Lobby() {
                       onChange={(event) =>
                         setDifficulty(event.target.value as BotDifficulty)
                       }
-                      aria-label="Computer difficulty"
+                      aria-label="AI difficulty"
                     >
                       <option value="auto">Auto · {levelLabel(autoLevel)}</option>
                       {BOT_LEVELS.map((level) => (
@@ -438,7 +386,6 @@ export default function Lobby() {
                       ))}
                     </select>
                   </label>
-                ) : null}
                 <span className="difficulty-hint">{tuningFor(seatedLevel).description}</span>
               </div>
               <button
@@ -447,10 +394,9 @@ export default function Lobby() {
                 onClick={() => void playComputer()}
                 disabled={computerBusy}
               >
-                {computerBusy ? 'Waking…' : 'Play computer'}
+                {computerBusy ? 'Starting…' : 'Play the AI'}
               </button>
             </div>
-          ) : null}
 
           <div className="start-divider">
             <span>or open a table</span>
@@ -507,7 +453,7 @@ export default function Lobby() {
             </button>
           </div>
 
-          {loading && !lobby ? (
+          {loading && !open ? (
             <div className="panel">
               <Spinner label="Reading the lobby…" />
             </div>
@@ -523,7 +469,7 @@ export default function Lobby() {
             </div>
           ) : (
             <div className="table-grid">
-              {lobby?.open.map((game) => (
+              {open?.map((game) => (
                 <OpenTableCard
                   key={game.id}
                   game={game}
@@ -534,30 +480,6 @@ export default function Lobby() {
             </div>
           )}
 
-          <div className="section-row live-section-head">
-            <div>
-              <h2>Live games</h2>
-              <p>Watch a hive in progress — spectators see every move.</p>
-            </div>
-            <span className="live-count">
-              <span className={`connection-dot ${connected ? 'is-on' : ''}`} />
-              {connected ? 'Live' : 'Reconnecting'}
-            </span>
-          </div>
-
-          {lobby?.live.length ? (
-            <div className="live-grid">
-              {lobby.live.map((game) => (
-                <LiveTableCard key={game.id} game={game} />
-              ))}
-            </div>
-          ) : (
-            <div className="panel">
-              <EmptyState title="The hive is quiet" icon={<BugIcon bug="beetle" size={42} />}>
-                No public games are in progress at the moment. Start one and make some noise.
-              </EmptyState>
-            </div>
-          )}
         </section>
 
         <aside className="lobby-side" id="your-tables">
@@ -623,10 +545,10 @@ export default function Lobby() {
               <BugIcon bug="queen" size={30} />
             </span>
             <div>
-              <h2>How ranked works</h2>
+              <h2>How rating works</h2>
               <p>
-                A game is ranked when both players are verified accounts. Guests and unverified
-                accounts play casual games only.
+                Every game against a player counts once both of you have moved. Ratings use
+                Glicko-2 and start at 1500. Games against the AI are unrated.
               </p>
               <Link to="/leaderboard" className="text-link">
                 See the leaderboard →
