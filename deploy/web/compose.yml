@@ -1,0 +1,19 @@
+name: ${COMPOSE_PROJECT_NAME:-hexabug-web}
+
+# Uploaded to <RemoteRoot>/docker-compose.yml by deploy-web.ps1.
+# ./html holds the built client (dist/client); ./nginx.conf serves it.
+services:
+  web:
+    image: nginx:1.27-alpine
+    container_name: "${CONTAINER_NAME:-hexabug-web}"
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
