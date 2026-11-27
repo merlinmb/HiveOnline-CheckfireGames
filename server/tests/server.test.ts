@@ -7,25 +7,25 @@ import type { AppConfig } from '../src/config';
 import { openDb } from '../src/db';
 import { GameService } from '../src/games';
 import { isSameOrigin } from '../src/origin';
-import { createGame } from '../../shared/hive/engine';
+import { createGame } from '../../shared/bugswarm/engine';
 
 describe('isSameOrigin', () => {
   it('allows clients that do not send an Origin header', () => {
-    expect(isSameOrigin(undefined, 'hive.local:8085')).toBe(true);
+    expect(isSameOrigin(undefined, 'bugswarm.local:8085')).toBe(true);
   });
 
   it('matches the request host and the configured public URL', () => {
-    expect(isSameOrigin('http://hive.local:8085', 'hive.local:8085')).toBe(true);
+    expect(isSameOrigin('http://bugswarm.local:8085', 'bugswarm.local:8085')).toBe(true);
     expect(isSameOrigin('https://play.example.com', 'internal:3000', 'https://play.example.com/')).toBe(
       true,
     );
   });
 
   it('rejects unrelated origins', () => {
-    expect(isSameOrigin('http://evil.example', 'hive.local:8085')).toBe(false);
-    expect(isSameOrigin('http://hive.local:8085.evil.example', 'hive.local:8085')).toBe(false);
-    expect(isSameOrigin('null', 'hive.local:8085')).toBe(false);
-    expect(isSameOrigin('not a url', 'hive.local:8085')).toBe(false);
+    expect(isSameOrigin('http://evil.example', 'bugswarm.local:8085')).toBe(false);
+    expect(isSameOrigin('http://bugswarm.local:8085.evil.example', 'bugswarm.local:8085')).toBe(false);
+    expect(isSameOrigin('null', 'bugswarm.local:8085')).toBe(false);
+    expect(isSameOrigin('not a url', 'bugswarm.local:8085')).toBe(false);
   });
 });
 
@@ -47,7 +47,7 @@ describe('session lifetime', () => {
     expect(clampSessionDays(1000)).toBe(90);
   });
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hive-session-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bugswarm-session-test-'));
   const db = openDb(dir);
 
   afterAll(() => {
@@ -82,7 +82,7 @@ describe('session lifetime', () => {
 });
 
 describe('stale game cleanup', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hive-games-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bugswarm-games-test-'));
   const db = openDb(dir);
   const config: AppConfig = {
     publicUrl: 'http://localhost',

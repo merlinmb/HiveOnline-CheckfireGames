@@ -23,7 +23,7 @@ export interface ApiRating {
   provisional: boolean;
 }
 
-export interface ApiHexabugProfile {
+export interface ApiBugSwarmProfile {
   open_matches?: number;
   finished_matches?: number;
   rating?: ApiRating | null;
@@ -33,7 +33,7 @@ export interface ApiHexabugProfile {
 export interface ApiMe {
   ok: boolean;
   user: ApiUser;
-  games?: { hexabug?: ApiHexabugProfile };
+  games?: { bugswarm?: ApiBugSwarmProfile };
 }
 
 export interface ApiSeat {
@@ -85,7 +85,7 @@ function nameOf(user: ApiUser): string {
 }
 
 export function toUser(me: ApiMe): User {
-  const profile = me.games?.hexabug;
+  const profile = me.games?.bugswarm;
   const rating = profile && !profile.degraded ? profile.rating ?? null : null;
   return {
     id: me.user.id,

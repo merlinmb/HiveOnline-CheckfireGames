@@ -15,7 +15,7 @@ import {
   createGame,
   getLegalActions,
   resignGame,
-} from '../../shared/hive/engine';
+} from '../../shared/bugswarm/engine';
 import type {
   Action,
   Color,
@@ -77,7 +77,7 @@ export interface CreateGameOptions {
   visibility?: 'public' | 'private';
   expansions?: boolean;
   tournamentOpening?: boolean;
-  /** `computer` seats HiveMind as Onyx in a private, casual game. */
+  /** `computer` seats SwarmMind as Onyx in a private, casual game. */
   opponent?: 'human' | 'computer';
   /** `auto` follows the host's rating; a level pins the game. */
   difficulty?: BotDifficulty;
@@ -246,7 +246,7 @@ export class GameService {
       const code = makeCode();
       try {
         if (versusComputer && bot) {
-          // HiveMind always takes Onyx. Computer games are private and casual
+          // SwarmMind always takes Onyx. Computer games are private and casual
           // so they never appear in the lobby or touch the rated ladder.
           this.db
             .prepare(

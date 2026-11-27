@@ -2,7 +2,7 @@
 // The API has no cookie session, so the token is sent as
 // Authorization: Bearer on every call.
 
-const KEY = 'hexabug.session';
+const KEY = 'bugswarm.session';
 
 export function getToken(): string | null {
   try {

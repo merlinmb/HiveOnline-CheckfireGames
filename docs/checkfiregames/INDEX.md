@@ -2,7 +2,7 @@
 
 ## 📚 Navigation Guide
 
-This directory contains **5 comprehensive documents** for integrating CheckfireGames API with HiveOnline:
+This directory contains **5 comprehensive documents** for integrating CheckfireGames API with BugSwarm:
 
 ### 📄 Document Overview
 
@@ -94,7 +94,7 @@ CheckfireGames Documentation/
 │  ├─ CHECKFIREGAMES_API_ANALYSIS.md
 │  │  Deep dive into API architecture
 │  │  25+ endpoints explained
-│  │  Why it's not suitable for Hive game logic
+│  │  Why it's not suitable for BugSwarm game logic
 │  │  Three integration options (Option B recommended)
 │  │
 │  └─ CHECKFIREGAMES_VISUAL_REFERENCE.md
@@ -119,10 +119,10 @@ CheckfireGames Documentation/
 |----------|----------|
 | What is CheckfireGames? | CHECKFIREGAMES_SUMMARY.md |
 | Should I use it? | CHECKFIREGAMES_SUMMARY.md |
-| Why not for Hive game logic? | CHECKFIREGAMES_API_ANALYSIS.md |
+| Why not for BugSwarm game logic? | CHECKFIREGAMES_API_ANALYSIS.md |
 | How do I implement it? | CHECKFIREGAMES_INTEGRATION_GUIDE.md |
 | Show me diagrams | CHECKFIREGAMES_VISUAL_REFERENCE.md |
-| What about other APIs? | See HiveOnline docs/ folder |
+| What about other APIs? | See BugSwarm docs/ folder |
 | How does config work? | CHECKFIREGAMES_INTEGRATION_GUIDE.md STEP 1 |
 | I need code examples | CHECKFIREGAMES_INTEGRATION_GUIDE.md |
 
@@ -193,7 +193,7 @@ CheckfireGames Documentation/
 
 After reading all documents and implementing, you should have:
 
-✅ Understanding of what CheckfireGames is (Chess API, not Hive)
+✅ Understanding of what CheckfireGames is (Chess API, not BugSwarm)
 ✅ Understanding of recommended integration (auth only)
 ✅ Implementation plan (1-2 weeks)
 ✅ Working code (copy-paste ready)
@@ -206,16 +206,16 @@ After reading all documents and implementing, you should have:
 ## 🎓 Key Insights
 
 ### From CHECKFIREGAMES_SUMMARY.md
-> CheckfireGames is a Battle Chess API, not Hive-specific. Use it for authentication only.
+> CheckfireGames is a Battle Chess API, not BugSwarm-specific. Use it for authentication only.
 
 ### From CHECKFIREGAMES_API_ANALYSIS.md
-> CheckfireGames handles 25+ chess endpoints. Adding Hive support would require creating a new game module in their infrastructure (3 weeks). Using it for auth is the practical choice (1-2 weeks).
+> CheckfireGames handles 25+ chess endpoints. Adding BugSwarm support would require creating a new game module in their infrastructure (3 weeks). Using it for auth is the practical choice (1-2 weeks).
 
 ### From CHECKFIREGAMES_INTEGRATION_GUIDE.md
 > Copy-paste ready code for 3 files: `config.ts`, `checkfire-games-client.ts`, `index.ts`. All endpoints, error handling, and testing included.
 
 ### From CHECKFIREGAMES_VISUAL_REFERENCE.md
-> Separation of concerns: CheckfireGames = Who are you? HiveOnline = What do you play? Perfect architecture!
+> Separation of concerns: CheckfireGames = Who are you? BugSwarm = What do you play? Perfect architecture!
 
 ---
 
@@ -296,7 +296,7 @@ REFERENCE:
 
 **CHECKFIREGAMES_API_ANALYSIS.md:**
 - API Architecture Overview (25+ endpoints)
-- Fundamental Incompatibility with Hive
+- Fundamental Incompatibility with BugSwarm
 - Recommended Integration Approach
 
 **CHECKFIREGAMES_INTEGRATION_GUIDE.md:**
@@ -349,8 +349,8 @@ Risk: Low (graceful fallback)
 Benefit: High (shared auth, future-proof)
 
 Result:
-├─ Users can sign in via CheckfireGames OR local HiveOnline
-├─ All Hive game logic stays unchanged
+├─ Users can sign in via CheckfireGames OR local BugSwarm
+├─ All BugSwarm game logic stays unchanged
 ├─ Shared user database (can link to Chess later)
 └─ Gradual migration path for existing users
 ```

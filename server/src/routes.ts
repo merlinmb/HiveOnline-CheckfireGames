@@ -87,7 +87,7 @@ export function createApiRouter({ db, config, mailer, games, realtime, bot }: De
       online: realtime.onlineCount(),
       computer: {
         enabled: Boolean(botUser),
-        name: botUser?.username ?? 'HiveMind',
+        name: botUser?.username ?? 'SwarmMind',
         ai: config.ollama.enabled,
         model: config.ollama.enabled ? config.ollama.model : null,
         difficulty: config.bot.difficulty,
@@ -273,7 +273,7 @@ export function createApiRouter({ db, config, mailer, games, realtime, bot }: De
     if (!parsed.success) throw new HttpError(400, firstZodError(parsed.error));
     const view = games.createGame(req.user as NonNullable<Request['user']>, parsed.data);
     if (view.computer) {
-      // Preload the model so HiveMind's first reply is not a cold start.
+      // Preload the model so SwarmMind's first reply is not a cold start.
       bot.warmup();
       bot.schedule(view.id);
     }

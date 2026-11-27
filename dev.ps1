@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Start the Hive Online development servers.
+  Start the BugSwarm development servers.
 
 .DESCRIPTION
   Runs the Express/Socket.IO API with tsx watch on port 3000 and the Vite
@@ -24,7 +24,7 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 $nodeVersion = (& node --version).TrimStart("v")
 $nodeMajor = [int]($nodeVersion.Split(".")[0])
 if ($nodeMajor -lt 22) {
-  Write-Warning "Node.js $nodeVersion is installed; Hive Online targets Node.js 22 or newer."
+  Write-Warning "Node.js $nodeVersion is installed; BugSwarm targets Node.js 22 or newer."
 }
 
 if ($Install -or -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "node_modules"))) {
@@ -36,7 +36,7 @@ if ($Install -or -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "node_mod
 }
 
 Write-Host ""
-Write-Host "Starting Hive Online development servers" -ForegroundColor Green
+Write-Host "Starting BugSwarm development servers" -ForegroundColor Green
 Write-Host "  App:    http://localhost:5173"
 Write-Host "  API:    http://localhost:3000"
 Write-Host "  Stop:   Ctrl+C"

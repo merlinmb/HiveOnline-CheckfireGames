@@ -1,6 +1,6 @@
 # CheckfireGames Integration Documentation
 
-This folder contains comprehensive documentation for integrating CheckfireGames API with HiveOnline.
+This folder contains comprehensive documentation for integrating CheckfireGames API with BugSwarm.
 
 ## 📚 Quick Start
 
@@ -25,8 +25,8 @@ Then choose your path:
 ## 🎯 TL;DR
 
 - **What:** CheckfireGames is a Battle Chess API with authentication, user profiles, and admin tools
-- **Why:** Use it for shared user authentication while keeping Hive game logic in HiveOnline
-- **How:** Add 3 files to HiveOnline, configure environment variables
+- **Why:** Use it for shared user authentication while keeping BugSwarm game logic in BugSwarm
+- **How:** Add 3 files to BugSwarm, configure environment variables
 - **Effort:** 1-2 weeks
 - **Benefit:** Shared user auth, multi-game support, future admin dashboard
 
@@ -39,7 +39,7 @@ Then choose your path:
 ## 🔑 Key Points
 
 ✅ **This IS recommended:** Use CheckfireGames for authentication only
-❌ **This is NOT recommended:** Use CheckfireGames for Hive game logic (it's chess-only)
+❌ **This is NOT recommended:** Use CheckfireGames for BugSwarm game logic (it's chess-only)
 ✅ **This keeps working:** All existing local auth (backward compatible)
 ✅ **This is optional:** Gracefully falls back if CheckfireGames is unavailable
 

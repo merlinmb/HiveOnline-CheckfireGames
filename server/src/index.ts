@@ -165,7 +165,7 @@ const expiryInterval = setInterval(() => {
 expiryInterval.unref();
 
 server.listen(config.port, config.host, () => {
-  log.info(`Hive Online listening on http://${config.host}:${config.port}`);
+  log.info(`BugSwarm listening on http://${config.host}:${config.port}`);
   log.info(`Public URL: ${config.publicUrl}`);
   log.info(`Data directory: ${config.dataDir}`);
   log.info(

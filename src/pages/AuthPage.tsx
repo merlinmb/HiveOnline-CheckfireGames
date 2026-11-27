@@ -56,7 +56,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     setBusy(true);
     try {
       await verifyCode(email, code);
-      toast('Welcome to the hive.', 'success');
+      toast('Welcome to the swarm.', 'success');
       navigate(from, { replace: true });
     } catch (caught) {
       setError(message(caught, 'That code did not work. Try again.'));
@@ -74,8 +74,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               <LogoMark size={48} />
             </span>
             <div>
-              <div className="eyebrow">HexaBug</div>
-              <h1>{isRegister ? 'Claim a seat at the table.' : 'Back to the hive.'}</h1>
+              <div className="eyebrow">BugSwarm</div>
+              <h1>{isRegister ? 'Claim a seat at the table.' : 'Back to the swarm.'}</h1>
             </div>
           </div>
 
@@ -220,7 +220,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               </>
             ) : (
               <>
-                New to the hive? <Link to="/register">Create an account</Link>
+                New to the swarm? <Link to="/register">Create an account</Link>
               </>
             )}
           </div>

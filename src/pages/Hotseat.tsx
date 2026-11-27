@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BugIcon } from '../components/BugIcon';
 import { HandRack, HandSummary } from '../components/HandRack';
-import { HiveBoard } from '../components/HiveBoard';
+import { BugSwarmBoard } from '../components/BugSwarmBoard';
 import { MoveLog } from '../components/MoveLog';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileDragGhost } from '../components/TileDragGhost';
@@ -12,7 +12,7 @@ import {
   createGame,
   getLegalActions,
   queenCoord,
-} from '../../shared/hive/engine';
+} from '../../shared/bugswarm/engine';
 import type { Action, Color, GameState, Position } from '../types';
 import type { PlayerRef } from '../types';
 import type { BoardHitTest } from '../lib/dropTarget';
@@ -26,7 +26,7 @@ function reasonText(reason: GameState['finishReason']): string {
     case 'queen':
       return 'Every side of the queen is surrounded.';
     case 'stalemate':
-      return 'Two passes in a row — the hive is deadlocked.';
+      return 'Two passes in a row — the swarm is deadlocked.';
     default:
       return 'The game is over.';
   }
@@ -130,7 +130,7 @@ export default function Hotseat() {
           <div className="eyebrow">Same table, one screen</div>
           <h1>Pass &amp; play</h1>
           <p>
-            A full game of Hive for two people in the same room. All information is open; just
+            A full game of BugSwarm for two people in the same room. All information is open; just
             pass the screen when the turn changes.
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function Hotseat() {
                   <span>
                     {winnerName
                       ? `${winnerName} wins — ${reasonText(game.finishReason)}`
-                      : 'Draw — the hive is deadlocked.'}
+                      : 'Draw — the swarm is deadlocked.'}
                   </span>
                 </>
               ) : (
@@ -213,7 +213,7 @@ export default function Hotseat() {
               )}
             </div>
 
-            <HiveBoard
+            <BugSwarmBoard
               state={game}
               legalActions={legalActions}
               color={currentColor}
@@ -362,7 +362,7 @@ export default function Hotseat() {
             <ul>
               <li>
                 <strong>Place or move.</strong> A turn is either adding one tile from your hand or
-                moving one piece already in the hive.
+                moving one piece already in the swarm.
               </li>
               <li>
                 <strong>Queen by turn four.</strong> After that, moving is forbidden until she is
@@ -472,7 +472,7 @@ export default function Hotseat() {
         open={finished && resultRevealed && !resultDismissed}
         onClose={() => setResultDismissed(true)}
         title={winnerName ? `${winnerName} wins` : 'A draw'}
-        eyebrow={winnerName ? `${winnerColor === 'white' ? 'Ivory' : 'Onyx'} takes the hive` : 'Stalemate'}
+        eyebrow={winnerName ? `${winnerColor === 'white' ? 'Ivory' : 'Onyx'} takes the swarm` : 'Stalemate'}
         footer={
           <>
             <button

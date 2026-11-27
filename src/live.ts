@@ -39,7 +39,7 @@ export function useMatchLive(matchId: string | null, onEvent: (event: LiveEvent)
     const open = async () => {
       if (closed) return;
       try {
-        const { data } = await call<{ ticket: string; ws_path: string }>(`/hexabug/matches/${encodeURIComponent(matchId)}/ws-ticket`, { method: 'POST', body: {} });
+        const { data } = await call<{ ticket: string; ws_path: string }>(`/bugswarm/matches/${encodeURIComponent(matchId)}/ws-ticket`, { method: 'POST', body: {} });
         if (closed) return;
         const url = `${API_BASE.replace(/^http/, 'ws')}${data.ws_path}?ticket=${encodeURIComponent(data.ticket)}`;
         const ws = new WebSocket(url);

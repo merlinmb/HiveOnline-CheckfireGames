@@ -133,7 +133,7 @@ export function openDb(dataDir: string): DB {
 }
 
 export const BOT_USER_ID = '00000000-0000-4000-8000-000000000001';
-export const BOT_USERNAME = 'HiveMind';
+export const BOT_USERNAME = 'SwarmMind';
 
 /**
  * The computer opponent is a real user row so games, chat and player lookups

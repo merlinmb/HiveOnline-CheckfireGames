@@ -71,7 +71,7 @@ export function PlayerCard({
               <div className="player-meta">
                 {player.isBot ? (
                   <>
-                    <span className="rating-value">HexaBug AI</span>
+                    <span className="rating-value">BugSwarm AI</span>
                     <span className="meta-sep">·</span>
                     <span>unrated</span>
                   </>

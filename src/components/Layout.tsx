@@ -57,10 +57,10 @@ export function Layout() {
 
       <header className="site-header">
         <div className="header-inner">
-          <Link to={user ? '/lobby' : '/'} className="brand" aria-label="HexaBug home">
+          <Link to={user ? '/lobby' : '/'} className="brand" aria-label="BugSwarm home">
             <LogoMark size={40} />
             <span className="brand-type">
-              <span className="brand-name">HIVE</span>
+              <span className="brand-name">BUGSWARM</span>
               <span className="brand-sub">online</span>
             </span>
           </Link>
@@ -148,11 +148,10 @@ export function Layout() {
         <div className="footer-inner">
           <div className="footer-brand">
             <LogoMark size={26} />
-            <span>Hive Online</span>
+            <span>BugSwarm</span>
           </div>
           <p>
-            A self-hosted, fan-made implementation of Hive — designed by John Yianni and published by
-            Gen42 Games.
+            A self-hosted, two-player tile game for private play.
           </p>
           <div className="footer-links">
             <Link to="/rules">How to play</Link>

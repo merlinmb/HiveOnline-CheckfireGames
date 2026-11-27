@@ -17,9 +17,9 @@ import {
   type BotDifficulty,
 } from '../../shared/difficulty';
 
-// The level the API seats for "auto": HiveOnline's Elo thresholds moved up
+// The level the API seats for "auto": BugSwarm's Elo thresholds moved up
 // by 300 for the API's Glicko-2 scale (start 1500), so a new player meets
-// "skilled" (API games/hexabug/difficulty.js).
+// "skilled" (API games/bugswarm/difficulty.js).
 function apiAutoLevel(rating: number | null): BotLevel {
   return rating == null ? 'skilled' : levelForRating(rating - 300);
 }
@@ -60,7 +60,7 @@ function OpenTableCard({
       <div className="table-card-head">
         <div className="table-host">
           <PlayerAvatar
-            name={host?.username ?? 'Hive'}
+            name={host?.username ?? 'BugSwarm'}
             size={42}
             isGuest={Boolean(host?.isGuest)}
           />
@@ -277,7 +277,7 @@ export default function Lobby() {
           <p>
             {user.isGuest
               ? 'You are playing as a guest — welcome. Everything here is casual, and your name will vanish with the session.'
-              : 'Open a table, join a code, or take the next open seat in the hive.'}
+              : 'Open a table, join a code, or take the next open seat in the swarm.'}
           </p>
         </div>
         <div className="lobby-head-stats">
@@ -320,9 +320,9 @@ export default function Lobby() {
       <section className="panel start-panel">
         <div className="start-copy">
           <div className="eyebrow">Start a game</div>
-          <h2>A fresh hive, your rules.</h2>
+          <h2>A fresh swarm, your rules.</h2>
           <p>
-            Classic Hive includes the Queen, Ants, Beetles, Spiders and Grasshoppers. Add the
+            Classic BugSwarm includes the Queen, Ants, Beetles, Spiders and Grasshoppers. Add the
             Ladybug and Mosquito, or forbid the first-turn Queen for tournament openings.
           </p>
           <div className="start-toggles">
@@ -359,7 +359,7 @@ export default function Lobby() {
 
             <div className="start-quick start-computer">
               <div>
-                <strong>Play the HexaBug AI</strong>
+                <strong>Play the BugSwarm AI</strong>
                 <span>
                   A private, unrated game. You play Ivory and move first. Seated at{' '}
                   <b>{levelLabel(seatedLevel)}</b>
@@ -441,7 +441,7 @@ export default function Lobby() {
           <div className="section-row">
             <div>
               <h2>Open tables</h2>
-              <p>Hives waiting for a second player.</p>
+              <p>Swarms waiting for a second player.</p>
             </div>
             <button
               type="button"
@@ -523,7 +523,7 @@ export default function Lobby() {
                 onChange={(event) =>
                   setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
                 }
-                placeholder="HIVE42"
+                placeholder="BUGS42"
                 aria-label="Table code"
                 className="code-input"
                 autoComplete="off"

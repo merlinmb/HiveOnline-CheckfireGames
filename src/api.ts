@@ -127,39 +127,39 @@ export const api = {
   checkDisplayName: (name: string) =>
     get<{ available: boolean; reason: 'available' | 'taken' | 'not_allowed'; suggestions: string[] }>(`/me/display-name?name=${encodeURIComponent(name)}`),
 
-  // ---------- HexaBug ----------
+  // ---------- BugSwarm ----------
   openTables: async (): Promise<GameSummary[]> =>
-    (await get<{ matches: ApiMatchSummary[] }>('/hexabug/matches/open')).matches.map(toSummary),
+    (await get<{ matches: ApiMatchSummary[] }>('/bugswarm/matches/open')).matches.map(toSummary),
   myGames: async (): Promise<{ active: GameSummary[]; recent: GameSummary[] }> => {
-    const r = await get<{ active: ApiMatchSummary[]; recent: ApiMatchSummary[] }>('/hexabug/matches');
+    const r = await get<{ active: ApiMatchSummary[]; recent: ApiMatchSummary[] }>('/bugswarm/matches');
     return { active: r.active.map(toSummary), recent: r.recent.map(toSummary) };
   },
   createGame: async (input: CreateInput): Promise<GameView> =>
-    toView((await post<{ match: ApiMatchView }>('/hexabug/matches', {
+    toView((await post<{ match: ApiMatchView }>('/bugswarm/matches', {
       opponent: input.opponent ?? 'human',
       ...(input.opponent === 'ai' ? { difficulty: input.difficulty ?? 'auto' } : { visibility: input.visibility ?? 'public' }),
       expansions: Boolean(input.expansions),
       tournament_opening: Boolean(input.tournamentOpening),
     })).match),
   joinGame: async (code: string): Promise<GameView> =>
-    toView((await post<{ match: ApiMatchView }>('/hexabug/matches/join', { code })).match),
+    toView((await post<{ match: ApiMatchView }>('/bugswarm/matches/join', { code })).match),
   /** The match view; null when the ETag still matches (304). */
   getGame: async (id: string, etag?: string): Promise<{ game: GameView; etag: string } | null> => {
-    const r = await call<{ match: ApiMatchView }>(`/hexabug/matches/${encodeURIComponent(id)}`, {
+    const r = await call<{ match: ApiMatchView }>(`/bugswarm/matches/${encodeURIComponent(id)}`, {
       headers: etag ? { 'if-none-match': etag } : {},
     });
     if (r.status === 304) return null;
     return { game: toView(r.data.match), etag: r.headers.get('etag') ?? '' };
   },
   act: async (id: string, action: Action, expectedVersion: number): Promise<GameView> =>
-    toView((await post<{ match: ApiMatchView }>(`/hexabug/matches/${encodeURIComponent(id)}/actions`, { action, expected_version: expectedVersion })).match),
+    toView((await post<{ match: ApiMatchView }>(`/bugswarm/matches/${encodeURIComponent(id)}/actions`, { action, expected_version: expectedVersion })).match),
   resign: async (id: string): Promise<GameView> =>
-    toView((await post<{ match: ApiMatchView }>(`/hexabug/matches/${encodeURIComponent(id)}/resign`)).match),
+    toView((await post<{ match: ApiMatchView }>(`/bugswarm/matches/${encodeURIComponent(id)}/resign`)).match),
   /** Messages newer than `after` (all recent ones when 0), oldest first. */
   chat: async (id: string, after = 0): Promise<ChatMessage[]> =>
-    (await get<{ messages: ApiChatMessage[] }>(`/hexabug/matches/${encodeURIComponent(id)}/chat?after=${after}`)).messages.map(toChat),
+    (await get<{ messages: ApiChatMessage[] }>(`/bugswarm/matches/${encodeURIComponent(id)}/chat?after=${after}`)).messages.map(toChat),
   sendChat: async (id: string, text: string): Promise<ChatMessage> =>
-    toChat((await post<{ message: ApiChatMessage }>(`/hexabug/matches/${encodeURIComponent(id)}/chat`, { body: text })).message),
+    toChat((await post<{ message: ApiChatMessage }>(`/bugswarm/matches/${encodeURIComponent(id)}/chat`, { body: text })).message),
   leaderboard: async (): Promise<LeaderboardEntry[]> =>
-    (await get<{ players: ApiLeaderboardRow[] }>('/hexabug/leaderboard')).players.map(toLeaderboardEntry),
+    (await get<{ players: ApiLeaderboardRow[] }>('/bugswarm/leaderboard')).players.map(toLeaderboardEntry),
 };

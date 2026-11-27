@@ -13,7 +13,7 @@ import { useAuth } from './auth';
 
 export type Theme = 'dark' | 'light';
 
-const STORAGE_KEY = 'hive-theme';
+const STORAGE_KEY = 'bugswarm-theme';
 const THEME_COLOR: Record<Theme, string> = { dark: '#0e1411', light: '#f6f0e2' };
 
 export function isTheme(value: unknown): value is Theme {

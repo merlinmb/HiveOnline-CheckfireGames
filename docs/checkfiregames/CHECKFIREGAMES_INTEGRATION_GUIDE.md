@@ -1,10 +1,10 @@
-# CheckfireGames Integration Guide for HiveOnline
+# CheckfireGames Integration Guide for BugSwarm
 
 ## 🎯 What This Does
 
-This guide walks you through adding **authentication delegation** to CheckfireGames API, while keeping all Hive game logic in HiveOnline.
+This guide walks you through adding **authentication delegation** to CheckfireGames API, while keeping all BugSwarm game logic in BugSwarm.
 
-**Result:** Users can sign in via CheckfireGames (shared auth) while HiveOnline handles all Hive gameplay.
+**Result:** Users can sign in via CheckfireGames (shared auth) while BugSwarm handles all BugSwarm gameplay.
 
 ---
 
@@ -13,7 +13,7 @@ This guide walks you through adding **authentication delegation** to CheckfireGa
 ```
 User Signs In
       │
-      ├─→ [Option A] Local HiveOnline Auth (unchanged)
+      ├─→ [Option A] Local BugSwarm Auth (unchanged)
       │
       └─→ [Option B] CheckfireGames Auth (new)
             │
@@ -25,9 +25,9 @@ User Signs In
             │   → Returns CheckfireGames JWT
             │
             ├─→ POST /api/me/sync-checkfire
-            │   → Sync user to HiveOnline
+            │   → Sync user to BugSwarm
             │
-            └─→ All Hive requests use HiveOnline JWT
+            └─→ All BugSwarm requests use BugSwarm JWT
                 (or forward CheckfireGames JWT)
 ```
 
@@ -439,10 +439,10 @@ app.post('/api/auth/checkfire/verify', async (req, res) => {
     // - result.user: CheckfireGames user
     // - result.jwt: CheckfireGames JWT
     
-    // Option A: Create/sync to HiveOnline user
-    let hiveUser = await db.findUserByEmail(result.user!.email);
-    if (!hiveUser) {
-      hiveUser = await db.createUser({
+    // Option A: Create/sync to BugSwarm user
+    let bugswarmUser = await db.findUserByEmail(result.user!.email);
+    if (!bugswarmUser) {
+      bugswarmUser = await db.createUser({
         email: result.user!.email,
         displayName: result.user!.display_name || result.user!.email.split('@')[0],
         checkfireId: result.user!.id,  // Track CheckfireGames user
@@ -450,19 +450,19 @@ app.post('/api/auth/checkfire/verify', async (req, res) => {
       });
     } else {
       // Update with CheckfireGames info
-      await db.updateUser(hiveUser.id, {
+      await db.updateUser(bugswarmUser.id, {
         checkfireId: result.user!.id,
         isVerified: result.user!.is_verified,
       });
     }
 
     // Option B: Return both JWTs or forward CheckfireGames JWT
-    const hiveJWT = generateJWT(hiveUser.id);
+    const bugswarmJWT = generateJWT(bugswarmUser.id);
     
     res.json({
       ok: true,
-      user: hiveUser,
-      jwt: hiveJWT,
+      user: bugswarmUser,
+      jwt: bugswarmJWT,
       checkfireJWT: result.jwt,  // For future calls to CheckfireGames
     });
   } catch (error) {
@@ -483,9 +483,9 @@ app.post('/api/auth/checkfire/verify-code', async (req, res) => {
     }
 
     // Same sync logic as above...
-    let hiveUser = await db.findUserByEmail(result.user!.email);
-    if (!hiveUser) {
-      hiveUser = await db.createUser({
+    let bugswarmUser = await db.findUserByEmail(result.user!.email);
+    if (!bugswarmUser) {
+      bugswarmUser = await db.createUser({
         email: result.user!.email,
         displayName: result.user!.display_name || result.user!.email.split('@')[0],
         checkfireId: result.user!.id,
@@ -493,11 +493,11 @@ app.post('/api/auth/checkfire/verify-code', async (req, res) => {
       });
     }
 
-    const hiveJWT = generateJWT(hiveUser.id);
+    const bugswarmJWT = generateJWT(bugswarmUser.id);
     res.json({
       ok: true,
-      user: hiveUser,
-      jwt: hiveJWT,
+      user: bugswarmUser,
+      jwt: bugswarmJWT,
       checkfireJWT: result.jwt,
     });
   } catch (error) {
@@ -560,7 +560,7 @@ Supported environment variables:
 | `CHECKFIRE_GAMES_TIMEOUT_MS` | `checkfireGames.timeoutMs` |
 
 **Usage:**
-When enabled, users can sign in via CheckfireGames (shared auth system) while all Hive game logic remains local to HiveOnline.
+When enabled, users can sign in via CheckfireGames (shared auth system) while all BugSwarm game logic remains local to BugSwarm.
 
 New endpoints:
 - `POST /api/auth/checkfire/request-link` - Request sign-in link
@@ -586,7 +586,7 @@ Existing local auth (`/api/auth/sign-in`) continues to work for backward compati
   }
 }
 
-# 2. Start HiveOnline
+# 2. Start BugSwarm
 .\dev.ps1
 
 # 3. Test request-link endpoint
@@ -662,7 +662,7 @@ docker compose logs -f hive | grep checkfire
 | Connection timeout | Increase `CHECKFIRE_GAMES_TIMEOUT_MS` or check API availability |
 | 401 from CheckfireGames | Verify token/code is correct and not expired |
 | User not syncing | Check `createUser()` and `updateUser()` functions in your DB layer |
-| CORS error | Ensure HiveOnline Origin is allowed by CheckfireGames (should be default) |
+| CORS error | Ensure BugSwarm Origin is allowed by CheckfireGames (should be default) |
 
 ---
 
@@ -681,7 +681,7 @@ docker compose logs -f hive | grep checkfire
 - Existing `/api/auth/sign-in` continues to work (no breaking changes)
 - Users can use either auth method
 - CheckfireGames is **optional** (graceful fallback to local auth)
-- All Hive game logic remains unchanged
+- All BugSwarm game logic remains unchanged
 - No dependency on CheckfireGames for gameplay
 
 This is the **recommended minimal integration** that provides maximum benefit with minimal risk.

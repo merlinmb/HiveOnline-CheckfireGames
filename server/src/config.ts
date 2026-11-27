@@ -143,7 +143,7 @@ export function loadConfig(): AppConfig {
       from:
         process.env.SMTP_FROM ??
         fileConfig.smtp?.from ??
-        'Hive Online <hive@homebridge.local>',
+        'BugSwarm <bugswarm@homebridge.local>',
       allowNoAuth:
         envBoolOptional(process.env.SMTP_ALLOW_NO_AUTH) ??
         fileConfig.smtp?.allowNoAuth ??

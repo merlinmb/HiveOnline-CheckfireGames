@@ -7,7 +7,7 @@ export interface User {
   /** The API display name (unique), shown everywhere a username was. */
   username: string;
   email?: string | null;
-  /** HexaBug Glicko-2 rating, or null before the first rated game. */
+  /** BugSwarm Glicko-2 rating, or null before the first rated game. */
   rating: number | null;
   ratingRd: number | null;
   provisional: boolean;
@@ -34,7 +34,7 @@ export interface GameSummary {
   status: 'waiting' | 'active' | 'finished' | 'abandoned';
   /** Rated: a match between two players (until it ends before both have moved). */
   ranked: boolean;
-  /** True when black is the HexaBug AI. */
+  /** True when black is the BugSwarm AI. */
   computer: boolean;
   botLevel: BotLevel | null;
   visibility: 'public' | 'private';

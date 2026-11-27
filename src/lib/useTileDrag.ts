@@ -45,7 +45,7 @@ function selectionFor(payload: DragPayload): Position {
 }
 
 /**
- * Drag and drop for Hive tiles.
+ * Drag and drop for BugSwarm tiles.
  *
  * A gesture only becomes a drag once the pointer has travelled far enough;
  * everything shorter stays a click so the existing select-then-place flow is

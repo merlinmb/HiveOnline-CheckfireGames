@@ -9,7 +9,7 @@ import {
   queenCoord,
   resignGame,
   topAt,
-} from '../../shared/hive/engine';
+} from '../../shared/bugswarm/engine';
 import type { Action, Bug, Color, GameState } from '../../shared/types';
 import { BUGS } from '../../shared/types';
 import { coordKey, hexDistance } from '../../shared/hex';
@@ -48,7 +48,7 @@ function movesFrom(state: GameState) {
 }
 
 describe('placement rules', () => {
-  it('starts in the centre and the second player must touch the hive', () => {
+  it('starts in the centre and the second player must touch the swarm', () => {
     let state = createGame();
     const first = getLegalActions(state);
     expect(first.every((a) => a.type === 'place' && a.q === 0 && a.r === 0)).toBe(true);
@@ -115,7 +115,7 @@ describe('movement rules', () => {
     );
   });
 
-  it('will not let a piece break the hive in two', () => {
+  it('will not let a piece break the swarm in two', () => {
     const state = mobilityState([
       tile('white', 'ant', 0, 0),
       tile('white', 'queen', 1, 0),
@@ -146,11 +146,11 @@ describe('movement rules', () => {
     ]);
     const moves = movesFrom(state).filter((m) => m.from.q === 1 && m.from.r === 0);
     // The only three-step route keeps contact with the queen and ends west of
-    // the hive; no adjacent one-step sliding move is offered.
+    // the swarm; no adjacent one-step sliding move is offered.
     expect(moves).toEqual([{ from: { q: 1, r: 0 }, to: { q: -1, r: 0 } }]);
   });
 
-  it('walks a spider three spaces along the hive, not by straight distance', () => {
+  it('walks a spider three spaces along the swarm, not by straight distance', () => {
     const state = mobilityState([
       tile('white', 'queen', 0, 0),
       tile('white', 'ant', 1, 0),
@@ -180,7 +180,7 @@ describe('movement rules', () => {
   });
 
   it('lets a spider use a gap beside its vacated cell but not a gap with no tile alongside', () => {
-    // Live position from game #UBPXST. The spider starts at (-1,2); the hive
+    // Live position from game #UBPXST. The spider starts at (-1,2); the swarm
     // leaves a gap between the ivory ant at (-1,1) and the onyx queen at (1,1).
     // Those two tiles meet only at a corner, so the gap is open: the route
     // (-1,2) -> (0,1) -> (0,2) -> (1,2) is legal, and its middle step is flanked
@@ -230,7 +230,7 @@ describe('movement rules', () => {
     // queen (1,-3). Three slides reach it only the long way round:
     // (-2,-1) -> (-1,-2) -> (0,-3) -> (0,-2). That first hop out of (-1,-2)
     // crosses the edge between (-1,-2) and (0,-3), whose two flanking cells
-    // (0,-2) and (-1,-3) are both empty - the spider would leave the hive and
+    // (0,-2) and (-1,-3) are both empty - the spider would leave the swarm and
     // rejoin it. Refused, so only the walk that hugs a tile all the way round
     // survives: (-2,-1) -> (-1,-2) -> (0,-2) -> (0,-3), landing on (0,-3).
     const state = mobilityState([
@@ -265,7 +265,7 @@ describe('movement rules', () => {
       .filter((m) => m.from.q === -1 && m.from.r === 2)
       .map((m) => coordKey(m.to));
     // The ant's second step (0,1) -> (0,2) is flanked by the onyx queen and the
-    // ant's own vacated cell; it must be able to continue around the hive.
+    // ant's own vacated cell; it must be able to continue around the swarm.
     expect(targets).toContain('0,2');
     expect(targets).toContain('1,2');
   });
@@ -284,7 +284,7 @@ describe('movement rules', () => {
     expect(movesFrom(state).filter((m) => m.from.q === 1 && m.from.r === 0)).toHaveLength(0);
   });
 
-  it('lets a beetle climb onto the hive and pins the piece below', () => {
+  it('lets a beetle climb onto the swarm and pins the piece below', () => {
     const state = mobilityState([
       tile('white', 'queen', 0, 0),
       tile('white', 'beetle', 1, 0),
@@ -346,7 +346,7 @@ describe('movement rules', () => {
   });
 });
 
-// Also in the CheckfireGames API suite (api/test/hexabug_engine.test.js),
+// Also in the CheckfireGames API suite (api/test/bugswarm_engine.test.js),
 // which referees the same rules server-side.
 describe('referee', () => {
   it('throws on an illegal action and leaves the state unchanged', () => {

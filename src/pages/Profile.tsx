@@ -129,7 +129,7 @@ export default function Profile() {
         <div className="profile-hero-main">
           <PlayerAvatar name={user.username} size={86} />
           <div className="profile-identity">
-            <div className="eyebrow">Member of the hive</div>
+            <div className="eyebrow">Member of the swarm</div>
             <h1>{user.username}</h1>
             <div className="profile-badges">
               {user.isTest ? <Badge tone="muted">Test account</Badge> : null}
@@ -205,7 +205,7 @@ export default function Profile() {
                           {game.status === 'waiting'
                             ? `Table open · #${game.code} · share the code`
                             : yourTurn
-                              ? 'Your move — get back to the hive'
+                              ? 'Your move — get back to the swarm'
                               : `${game.turn === 'white' ? 'Ivory' : 'Onyx'} is thinking`}
                         </span>
                       </div>
@@ -226,7 +226,7 @@ export default function Profile() {
             <div className="section-row">
               <div>
                 <h2>Recent results</h2>
-                <p>The last few finished hives.</p>
+                <p>The last few finished swarms.</p>
               </div>
               <Link to="/leaderboard" className="text-link">
                 Leaderboard →

@@ -46,7 +46,7 @@ export function ChatPanel({
       </div>
       <div className="chat-body" ref={bodyRef}>
         {messages.length === 0 ? (
-          <p className="chat-empty">A little table talk makes the hive buzz.</p>
+          <p className="chat-empty">A little table talk makes the swarm buzz.</p>
         ) : (
           messages.map((message) => {
             const own = message.userId === user.id;

@@ -279,7 +279,7 @@
 
 /* ---- SVG board ----------------------------------------------------------- */
 
-.hive-board {
+.bugswarm-board {
   position: relative;
   width: 100%;
   aspect-ratio: 1.4 / 1;
@@ -718,7 +718,7 @@ body.is-tile-dragging .cell-hit {
   pointer-events: none;
 }
 
-/* The defeated queen shivers, topples and falls out of the hive. */
+/* The defeated queen shivers, topples and falls out of the swarm. */
 .board-tile-defeated {
   transform-box: fill-box;
   transform-origin: 50% 50%;

@@ -610,7 +610,7 @@
     display: none;
   }
 
-  .hive-board {
+  .bugswarm-board {
     aspect-ratio: 1.12 / 1;
     min-height: 280px;
     border-radius: 12px;
@@ -994,7 +994,7 @@
     font-size: 0.62rem;
   }
 
-  .hive-board {
+  .bugswarm-board {
     min-height: 240px;
   }
 
@@ -1377,7 +1377,7 @@
     display: none;
   }
 
-  .hive-board {
+  .bugswarm-board {
     min-height: 0;
     aspect-ratio: 1.14 / 1;
     border-radius: 10px;
@@ -1756,7 +1756,7 @@
     display: none;
   }
 
-  .hive-board {
+  .bugswarm-board {
     min-height: 0;
     aspect-ratio: 1.5 / 1;
     border-radius: 10px;

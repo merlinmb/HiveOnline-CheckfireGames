@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Hive Online — light theme
+   BugSwarm — light theme
    The dark theme is the default palette in base.css. This file only carries
    the colour values that need to change when <html data-theme="light">.
    ========================================================================== */
@@ -290,7 +290,7 @@ html[data-theme='light'] .marker-label {
    light theme. Re-declare the palette locally so every piece of text, border
    and accent inside them stays readable on the dark surface. */
 html[data-theme='light'] .board-panel,
-html[data-theme='light'] .hive-board,
+html[data-theme='light'] .bugswarm-board,
 html[data-theme='light'] .hand-rack,
 html[data-theme='light'] .player-card,
 html[data-theme='light'] .mobile-match,

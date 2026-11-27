@@ -13,7 +13,7 @@
     "secure": false,
     "user": "",
     "pass": "",
-    "from": "Hive Online <hive@homebridge.local>",
+    "from": "BugSwarm <bugswarm@homebridge.local>",
     "allowNoAuth": false
   },
   "zeptomail": {

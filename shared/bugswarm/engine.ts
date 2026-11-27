@@ -1,7 +1,7 @@
 // The CheckfireGames API keeps a plain-JS copy of these rules as the
-// HexaBug referee (api/src/games/hexabug/engine.js, ported at e20c7e3).
+// BugSwarm referee (api/src/games/bugswarm/engine.js, ported at e20c7e3).
 // A rules fix lands in both repositories, with the same test in each
-// (server/tests/engine.test.ts here, api/test/hexabug_engine.test.js there).
+// (server/tests/engine.test.ts here, api/test/bugswarm_engine.test.js there).
 import {
   addCoords,
   commonNeighbors,
@@ -115,7 +115,7 @@ export function isQueenSurrounded(state: GameState, color: Color): boolean {
   return neighborCoords(queen).every((c) => heightAt(state, c) > 0);
 }
 
-export function hiveConnected(cells: Cells): boolean {
+export function swarmConnected(cells: Cells): boolean {
   const keys = Object.keys(cells).filter((key) => (cells[key]?.length ?? 0) > 0);
   if (keys.length <= 1) return true;
   const seen = new Set<string>([keys[0]]);
@@ -145,7 +145,7 @@ function placementCells(state: GameState, color: Color): Coord[] {
   const occupied = occupiedCoords(state);
 
   if (state.placed[color] === 0) {
-    // A player's very first tile only needs to touch the existing hive, even if it touches an enemy.
+    // A player's very first tile only needs to touch the existing swarm, even if it touches an enemy.
     for (const coord of occupied) {
       for (const neighbor of neighborCoords(coord)) {
         if (heightAt(state, neighbor) === 0) result.set(coordKey(neighbor), neighbor);
@@ -185,18 +185,18 @@ function slideStepAllowed(
   // A piece cannot squeeze through a gap that is closed on both sides...
   if (flankOccupied.every(Boolean)) return false;
   // ...and it cannot drift across a gap that is open on both sides either. A
-  // slide has to run along the hive, hugging a piece on one side of the edge it
+  // slide has to run along the swarm, hugging a piece on one side of the edge it
   // crosses; with both flanks empty the piece would be moving through open
-  // space and, on a multi-step move, would lose contact with the hive midway.
+  // space and, on a multi-step move, would lose contact with the swarm midway.
   if (flankOccupied.every((occupied) => !occupied)) return false;
   return true;
 }
 
 /**
- * During a slide the piece is lifted out of its starting cell, so the hive it
+ * During a slide the piece is lifted out of its starting cell, so the swarm it
  * must stay in contact with excludes that cell when it was the only tile there.
  */
-function touchesHive(state: GameState, origin: Coord, cell: Coord): boolean {
+function touchesSwarm(state: GameState, origin: Coord, cell: Coord): boolean {
   const emptyOrigin = heightAt(state, origin) === 1;
   return neighborCoords(cell).some((neighbor) => {
     if (emptyOrigin && coordsEqual(neighbor, origin)) return false;
@@ -217,7 +217,7 @@ function slidingExact(state: GameState, from: Coord, steps: number): Coord[] {
       const key = coordKey(next);
       if (visited.has(key)) continue;
       if (!slideStepAllowed(state, current, next, from)) continue;
-      if (!touchesHive(state, from, next)) continue;
+      if (!touchesSwarm(state, from, next)) continue;
       visited.add(key);
       walk(next, depth + 1);
       visited.delete(key);
@@ -239,7 +239,7 @@ function slidingReach(state: GameState, from: Coord): Coord[] {
       const key = coordKey(next);
       if (visited.has(key)) continue;
       if (!slideStepAllowed(state, current, next, from)) continue;
-      if (!touchesHive(state, from, next)) continue;
+      if (!touchesSwarm(state, from, next)) continue;
       visited.add(key);
       walk(next, depth + 1);
       visited.delete(key);
@@ -268,7 +268,7 @@ function beetleDestinations(state: GameState, from: Coord): Coord[] {
     } else if (occupied) {
       // Climbing onto an adjacent piece is always allowed.
       result.push(next);
-    } else if (slideStepAllowed(state, from, next, from) && touchesHive(state, from, next)) {
+    } else if (slideStepAllowed(state, from, next, from) && touchesSwarm(state, from, next)) {
       result.push(next);
     }
   }
@@ -349,17 +349,17 @@ function rawDestinations(state: GameState, from: Coord, bug: Bug): Coord[] {
   }
 }
 
-function removalKeepsHiveWhole(state: GameState, from: Coord): boolean {
+function removalKeepsSwarmWhole(state: GameState, from: Coord): boolean {
   const stack = cellAt(state, from);
   if (!stack) return false;
   if (stack.length > 1) return true;
   const cells: Cells = { ...state.cells };
   delete cells[coordKey(from)];
-  return hiveConnected(cells);
+  return swarmConnected(cells);
 }
 
-function moveKeepsHiveWhole(state: GameState, from: Coord, to: Coord): boolean {
-  if (!removalKeepsHiveWhole(state, from)) return false;
+function moveKeepsSwarmWhole(state: GameState, from: Coord, to: Coord): boolean {
+  if (!removalKeepsSwarmWhole(state, from)) return false;
 
   const stack = cellAt(state, from);
   if (!stack) return false;
@@ -369,7 +369,7 @@ function moveKeepsHiveWhole(state: GameState, from: Coord, to: Coord): boolean {
   if (remaining.length > 0) cells[coordKey(from)] = remaining;
   else delete cells[coordKey(from)];
   cells[coordKey(to)] = [...(cells[coordKey(to)] ?? []), tile];
-  return hiveConnected(cells);
+  return swarmConnected(cells);
 }
 
 export function getLegalActions(state: GameState): Action[] {
@@ -394,10 +394,10 @@ export function getLegalActions(state: GameState): Action[] {
     for (const from of occupiedCoords(state)) {
       const tile = topAt(state, from);
       if (!tile || tile.owner !== color) continue;
-      if (!removalKeepsHiveWhole(state, from)) continue;
+      if (!removalKeepsSwarmWhole(state, from)) continue;
       for (const to of rawDestinations(state, from, tile.bug)) {
         if (coordsEqual(from, to)) continue;
-        if (!moveKeepsHiveWhole(state, from, to)) continue;
+        if (!moveKeepsSwarmWhole(state, from, to)) continue;
         actions.push({ type: 'move', from, to });
       }
     }

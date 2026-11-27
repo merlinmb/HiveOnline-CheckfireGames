@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apiTime, toChat, toLeaderboardEntry, toSummary, toUser, toView, type ApiMatchView } from '../apiTypes';
-import { createGame, getLegalActions } from '../../shared/hive/engine';
+import { createGame, getLegalActions } from '../../shared/bugswarm/engine';
 
 // Shapes as API_CONTRACT.md documents them (Worker 0.39.0).
 const state = createGame({ expansions: true });
@@ -42,22 +42,22 @@ describe('API adapters', () => {
   });
 
   it('marks the AI seat', () => {
-    const ai = toSummary({ ...match, opponent_type: 'ai', ai_difficulty: 'novice', rated: false, players: { white: match.players.white, black: { id: null, display_name: 'HexaBug AI' } } });
+    const ai = toSummary({ ...match, opponent_type: 'ai', ai_difficulty: 'novice', rated: false, players: { white: match.players.white, black: { id: null, display_name: 'BugSwarm AI' } } });
     expect(ai.computer).toBe(true);
     expect(ai.botLevel).toBe('novice');
-    expect(ai.players.black).toEqual({ id: null, username: 'HexaBug AI', isBot: true });
+    expect(ai.players.black).toEqual({ id: null, username: 'BugSwarm AI', isBot: true });
   });
 
-  it('maps /api/me with and without a HexaBug rating', () => {
+  it('maps /api/me with and without a BugSwarm rating', () => {
     const base = { ok: true, user: { id: 'u-a', email: 'a@example.invalid', display_name: null, user_number: 7, is_test: false, created_at: '2026-11-01 10:00:00' } };
-    const fresh = toUser({ ...base, games: { hexabug: { open_matches: 1, finished_matches: 0, rating: null } } });
+    const fresh = toUser({ ...base, games: { bugswarm: { open_matches: 1, finished_matches: 0, rating: null } } });
     expect(fresh.username).toBe('User0007');
     expect(fresh.rating).toBeNull();
     expect(fresh.openMatches).toBe(1);
-    const rated = toUser({ ...base, games: { hexabug: { rating: { value: 1532, rd: 290, games_rated: 1, provisional: true } } } });
+    const rated = toUser({ ...base, games: { bugswarm: { rating: { value: 1532, rd: 290, games_rated: 1, provisional: true } } } });
     expect(rated.rating).toBe(1532);
     expect(rated.rankedGames).toBe(1);
-    expect(toUser({ ...base, games: { hexabug: { degraded: true } } }).rating).toBeNull();
+    expect(toUser({ ...base, games: { bugswarm: { degraded: true } } }).rating).toBeNull();
   });
 
   it('maps leaderboard rows and chat messages', () => {

@@ -1,4 +1,4 @@
-# HEXABUG_ENHANCEMENT_PLAN Assessment: Genericity & Future Games
+# BUGSWARM_ENHANCEMENT_PLAN Assessment: Genericity & Future Games
 
 ## Quick Answer
 
@@ -14,16 +14,16 @@
 
 1. **Modular Game System** (\games/registry.js\)
    - Each game: isolated module with standardized contract
-   - Chess ✅ HexaBug → Can add Connect4, Go, Poker with same pattern
+   - Chess ✅ BugSwarm → Can add Connect4, Go, Poker with same pattern
    - New games don't interfere with existing ones
 
 2. **Database Architecture**
    - Namespaced tables: \chess_*\, \hexabug_*\ → prevents collisions
-   - Migrations: \chess-0001-, hexabug-0001-\ → scales to 20+ games
+   - Migrations: \chess-0001-, bugswarm-0001-\ → scales to 20+ games
    - User table is shared ✅
 
 3. **WebSocket Real-time**
-   - Message routing by game: \{ type: 'hexabug:move', ... }\
+   - Message routing by game: \{ type: 'bugswarm:move', ... }\
    - Broadcast to match participants
    - Works for any game
 
@@ -41,7 +41,7 @@
 - Two channels: \s-ai\ (by difficulty) + \maia-move-fit\
 - Pre-anchored: AI-easy=800, AI-normal=1500, AI-hard=1850
 
-**HexaBug (Proposed):**
+**BugSwarm (Proposed):**
 - Uses Glicko-2
 - Two channels: \s_human\ + \s_ai_all\
 - Different anchor: AI-easy=800, AI-normal=1500, AI-hard=1850
@@ -59,8 +59,8 @@
 - Fallback: chess.js engine
 - Difficulties resolve to player-rating bands
 
-**HexaBug (Proposed):**
-- Ollama (general LLM, HexaBug-trained if available)
+**BugSwarm (Proposed):**
+- Ollama (general LLM, BugSwarm-trained if available)
 - Fallback: custom heuristic evaluator
 - Difficulties are fixed ratings (800, 1100, 1300, 1500, 1850)
 
@@ -78,10 +78,10 @@
 - Board state: 8x8 FEN notation
 - Rules: castling, en passant, promotion
 
-**HexaBug (Proposed):**
-- Move validation in \hexabug/moves.js\
+**BugSwarm (Proposed):**
+- Move validation in \bugswarm/moves.js\
 - Board state: hex cube coordinates + stacking
-- Rules: hexabug connectivity, queen placement
+- Rules: bugswarm connectivity, queen placement
 
 **Problem:** No shared game-rule engine  
 **Result:** New game = rewrite entire validator
@@ -94,7 +94,7 @@ match_type IN ('1v1', 'vs-maia')
 invited_email TEXT
 \\\
 
-**HexaBug (Proposed):**
+**BugSwarm (Proposed):**
 \\\sql
 opponent_type IN ('human', 'ai')
 game_mode IN ('pvp', 'pvai', 'pvp_hotseat')
@@ -102,8 +102,8 @@ ai_difficulty TEXT
 \\\
 
 **Problem:** 
-- Chess says "1v1" (match type), HexaBug says "opponent_type" (player classification)
-- HexaBug adds "game_mode" that Chess doesn't have
+- Chess says "1v1" (match type), BugSwarm says "opponent_type" (player classification)
+- BugSwarm adds "game_mode" that Chess doesn't have
 - No standardized way to query "all PvP games across games"
 
 **Result:** Admin dashboard repeats logic per game
@@ -112,13 +112,13 @@ ai_difficulty TEXT
 
 ## Recommendations: Make It More Generic
 
-### QUICK WINS (Add to Current HexaBug Plan)
+### QUICK WINS (Add to Current BugSwarm Plan)
 
 #### 1. Extract Rating System to Reusable Module
 
 **Before (tightly coupled):**
 `
-hexabug/rating.js → HexaBug-specific Glicko-2 logic
+bugswarm/rating.js → BugSwarm-specific Glicko-2 logic
 `
 
 **After (generic):**
@@ -127,7 +127,7 @@ core/rating-systems/glicko2.js
   - glicko2.calculateRating(params)
   - glicko2.updateRD(rd)
   
-hexabug/rating.js → thin wrapper
+bugswarm/rating.js → thin wrapper
   - Calls core/rating-systems/glicko2.js
   - Specifies channel structure (vs_human, vs_ai_all)
 `
@@ -138,7 +138,7 @@ hexabug/rating.js → thin wrapper
 
 **Before (game-specific):**
 `
-hexabug/ai.js → Hardcoded easy/casual/veteran/normal/hard
+bugswarm/ai.js → Hardcoded easy/casual/veteran/normal/hard
 `
 
 **After (standardized):**
@@ -147,12 +147,12 @@ core/ai/difficulty-ladder.js
   - Standard difficulties: EASY, CASUAL, VETERAN, NORMAL, HARD
   - Each maps to fixed rating (800, 1100, 1300, 1500, 1850)
   
-hexabug/ai.js
+bugswarm/ai.js
   - Imports difficulty-ladder
-  - Defines HexaBug implementation (Ollama vs heuristics)
+  - Defines BugSwarm implementation (Ollama vs heuristics)
 `
 
-**Benefit:** Admin dashboard can compare "Hard AI" across chess & hexabug
+**Benefit:** Admin dashboard can compare "Hard AI" across chess & bugswarm
 
 #### 3. Game Configuration Registry
 
@@ -161,7 +161,7 @@ hexabug/ai.js
 // games/registry.js
 const GAME_MODULES = [
   { name: 'chess', prefix: '/api/chess/', routes: ... },
-  { name: 'hexabug', prefix: '/api/hexabug/', routes: ... }
+  { name: 'bugswarm', prefix: '/api/bugswarm/', routes: ... }
 ];
 `
 
@@ -180,8 +180,8 @@ const GAME_MODULES = [
     maxOpenGames: 20
   },
   {
-    name: 'hexabug',
-    prefix: '/api/hexabug/',
+    name: 'bugswarm',
+    prefix: '/api/bugswarm/',
     routes: ...,
     // NEW:
     ratingSystem: 'glicko2',
@@ -208,7 +208,7 @@ core/match-manager.js
   - Transitions generic
   - Game hooks: onOpponentJoined(), onMoveMade(), onMatchEnded()
   
-Both chess & hexabug implement hooks, platform handles flow
+Both chess & bugswarm implement hooks, platform handles flow
 `
 
 #### 5. Reusable Board Interface
@@ -224,7 +224,7 @@ core/board-interface.ts
   }
 
 chess/board.js implements IBoard (8x8 FEN-based)
-hexabug/board.js implements IBoard (hex cube-based)
+bugswarm/board.js implements IBoard (hex cube-based)
 
 Move validation logic can partially share validation patterns
 `
@@ -238,14 +238,14 @@ core/tournament-manager.js
   - Rating recalculation
   - Leaderboard generation
   
-Works for chess, hexabug, go, checkers...
+Works for chess, bugswarm, go, checkers...
 `
 
 ---
 
 ## Impact on Future Games Timeline
 
-### Without Abstractions (Current HexaBug Plan)
+### Without Abstractions (Current BugSwarm Plan)
 - **New game (e.g., Go):** 10-12 weeks
   - 20% learning curve (architecture)
   - 80% game-specific development
@@ -265,31 +265,31 @@ Works for chess, hexabug, go, checkers...
 
 ---
 
-## Recommended Changes to HEXABUG_ENHANCEMENT_PLAN.md
+## Recommended Changes to BUGSWARM_ENHANCEMENT_PLAN.md
 
 ### Add Section: "10.5 Future-Proofing & Genericity"
 
-**Key point:** Frame HexaBug as "Phase 1" of a multi-game platform
+**Key point:** Frame BugSwarm as "Phase 1" of a multi-game platform
 
 **Content:**
 1. Acknowledge current plan is game-specific
 2. Identify 3 quick wins (rating system, AI, config registry)
 3. Outline 3 medium-term improvements (match SM, board interface, tournament framework)
-4. Add follow-up task: "Post-HexaBug Refactoring Sprint" to extract common patterns
+4. Add follow-up task: "Post-BugSwarm Refactoring Sprint" to extract common patterns
 5. Create placeholder branches in folder structure:
    - \pi/src/core/rating-systems/\
    - \pi/src/core/ai/\
    - \pi/src/core/tournaments/\
 
 **Timeline adjustment:**
-- Phase 1: HexaBug core (Weeks 1-3) → includes structure for future extraction
+- Phase 1: BugSwarm core (Weeks 1-3) → includes structure for future extraction
 - Phase 4: Platform refactoring (Weeks 13-14) → extract abstractions before 2nd game
 
 ---
 
 ## Conclusion
 
-**Does HEXABUG_ENHANCEMENT_PLAN enable future games?**
+**Does BUGSWARM_ENHANCEMENT_PLAN enable future games?**
 
 ✅ **YES** (architecturally)
 - Modular system allows parallel games
@@ -299,12 +299,12 @@ Works for chess, hexabug, go, checkers...
 ⚠️ **INCOMPLETE** (code reuse)
 - Rating system not abstracted (each game reinvents)
 - AI system not abstracted (each game integrates separately)
-- Match types not standardized (chess vs hexabug differ)
+- Match types not standardized (chess vs bugswarm differ)
 
 📈 **Path Forward:**
-1. Implement HexaBug using current plan (good foundation)
+1. Implement BugSwarm using current plan (good foundation)
 2. Add "future-proofing section" to plan
-3. After HexaBug ships, dedicate 2-3 weeks to extract abstractions
+3. After BugSwarm ships, dedicate 2-3 weeks to extract abstractions
 4. Next game (Go, Connect4, etc.) benefits from 30-40% faster development
 
-**Recommendation:** Approve HEXABUG_ENHANCEMENT_PLAN as-is, but add forward-looking section discussing platform architecture maturation.
+**Recommendation:** Approve BUGSWARM_ENHANCEMENT_PLAN as-is, but add forward-looking section discussing platform architecture maturation.

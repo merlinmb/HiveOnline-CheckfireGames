@@ -9,7 +9,7 @@ import type { GameService } from './games';
 import { HttpError } from './errors';
 import { actionSchema, chatSchema, gameIdSchema } from './validation';
 import { log } from './logger';
-import { IllegalMoveError } from '../../shared/hive/engine';
+import { IllegalMoveError } from '../../shared/bugswarm/engine';
 
 const MAX_SOCKETS_PER_USER = 8;
 const MAX_CHAT_ROOMS = 200;

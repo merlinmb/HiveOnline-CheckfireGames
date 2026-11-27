@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, getLegalActions, applyAction } from '../../shared/hive/engine';
+import { createGame, getLegalActions, applyAction } from '../../shared/bugswarm/engine';
 import { coordKey } from '../../shared/hex';
 import type { Action, Bug, Color, GameState } from '../../shared/types';
 import {
@@ -158,9 +158,9 @@ describe('computer opponent protocol', () => {
     const state = createGame();
     const ranked = rankActions(state, getLegalActions(state), 'white');
     const candidates = ranked.slice(0, 5);
-    const prompt = buildMovePrompt(state, candidates, 'HiveMind');
+    const prompt = buildMovePrompt(state, candidates, 'SwarmMind');
 
-    expect(prompt).toContain('You are HiveMind');
+    expect(prompt).toContain('You are SwarmMind');
     expect(prompt).toContain('Candidate moves:');
     for (const [index, candidate] of candidates.entries()) {
       expect(prompt).toContain(`${index + 1}. ${describeAction(state, candidate.action)}`);

@@ -15,11 +15,11 @@ export function splitAddress(value: string): { name: string; address: string } {
   const match = value.trim().match(/^(.*?)\s*<([^>]+)>\s*$/);
   if (match) {
     return {
-      name: match[1].replace(/^"|"$/g, '').trim() || 'Hive Online',
+      name: match[1].replace(/^"|"$/g, '').trim() || 'BugSwarm',
       address: match[2].trim(),
     };
   }
-  return { name: 'Hive Online', address: value.trim() };
+  return { name: 'BugSwarm', address: value.trim() };
 }
 
 export class Mailer {
@@ -96,7 +96,7 @@ export class Mailer {
       await this.transporter.sendMail({
         from: this.config.smtp.from,
         to: user.email,
-        subject: 'Verify your Hive Online account',
+        subject: 'Verify your BugSwarm account',
         text: this.verificationText(user, url),
         html: this.verificationHtml(user, url),
       });
@@ -109,7 +109,7 @@ export class Mailer {
   }
 
   private verificationText(user: { username: string }, url: string): string {
-    return `Welcome to Hive Online, ${user.username}.\n\nVerify your e-mail (link valid for 48 hours):\n${url}\n`;
+    return `Welcome to BugSwarm, ${user.username}.\n\nVerify your e-mail (link valid for 48 hours):\n${url}\n`;
   }
 
   private verificationHtml(user: { username: string }, url: string): string {
@@ -117,8 +117,8 @@ export class Mailer {
     return `
       <div style="background:#0f1412;padding:32px;font-family:Georgia,serif;color:#f3efe2">
         <div style="max-width:560px;margin:0 auto;background:#19231e;border:1px solid #33443a;border-radius:18px;padding:36px">
-          <div style="font-size:13px;letter-spacing:3px;color:#e7b34a;text-transform:uppercase">Hive Online</div>
-          <h1 style="font-size:30px;margin:12px 0 8px;font-weight:600">Welcome to the hive, ${safeName}.</h1>
+          <div style="font-size:13px;letter-spacing:3px;color:#e7b34a;text-transform:uppercase">BugSwarm</div>
+          <h1 style="font-size:30px;margin:12px 0 8px;font-weight:600">Welcome to the swarm, ${safeName}.</h1>
           <p style="font-family:Arial,sans-serif;line-height:1.6;color:#c9d1c6">
             Confirm your e-mail address to unlock ranked games and appear on the leaderboard.
           </p>
@@ -157,7 +157,7 @@ export class Mailer {
           },
         },
       ],
-      subject: 'Verify your Hive Online account',
+      subject: 'Verify your BugSwarm account',
       textbody: this.verificationText(user, url),
       htmlbody: this.verificationHtml(user, url),
     };

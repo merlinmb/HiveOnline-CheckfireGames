@@ -1,9 +1,9 @@
-# Switching the HexaBug web client to the CheckfireGames API
+# Switching the BugSwarm web client to the CheckfireGames API
 
-The HexaBug rules, matches, ratings, AI, guests, realtime and chat now run
+The BugSwarm rules, matches, ratings, AI, guests, realtime and chat now run
 in the CheckfireGames API (`https://api.checkfiregames.com`, Worker
-`0.39.0-hexabug-realtime`, routes under `/api/hexabug/`; see the API
-repository's `plan/HEXABUG_MODULE_PLAN.md` and the "HexaBug" sections of
+`0.40.0-bugswarm-rename`, routes under `/api/bugswarm/`; see the API
+repository's `plan/BUGSWARM_MODULE_PLAN.md` and the "BugSwarm" sections of
 its `API_CONTRACT.md`). This plan moves the web client in this repository
 off its own Node server and onto those routes.
 
@@ -12,14 +12,14 @@ off its own Node server and onto those routes.
 | Environment | Client | API |
 |---|---|---|
 | Dev | `npm run dev:web` at `http://localhost:5173` | production API |
-| Test | `https://hexabug.mgbeets.com`: a reverse proxy to the Pi (`homebridge.local:5173`), where the `hexabug-web` nginx container serves the static build (`deploy-web.ps1`) | production API |
+| Test | `https://bugswarm.mgbeets.com`: a reverse proxy to the Pi (`homebridge.local:5173`), where the `bugswarm-web` nginx container serves the static build (`deploy-web.ps1`) | production API |
 | Production | a subdomain or path of the CheckfireGames site, decided before launch | production API |
 
 There is one API (production). Test players are marked test users on the
 API side, so their matches stay out of the public counts.
 
 The original `hive` instance on port 8085 keeps running, unchanged, until
-cutover. The old Node `hexabug` instance (port 8086) is no longer used.
+cutover. The old Node `bugswarm` instance (port 8086) is no longer used.
 
 ## 2. What changes in the client
 
@@ -54,7 +54,7 @@ little.
 Each needs your OK before cutover:
 
 1. **Password accounts and usernames.** Players sign in by email. Existing
-   HiveOnline accounts and Elo ratings are not carried over (plan decision 2).
+   BugSwarm accounts and Elo ratings are not carried over (plan decision 2).
 2. **Online count and "games live".** The API has no presence or live list.
    The lobby shows open tables and your own matches.
 3. **Guest games against people.** Guests play the AI only (API decision).
@@ -67,16 +67,16 @@ Each needs your OK before cutover:
 The API session cannot do these. They are platform data and settings:
 
 1. **Register the client** (`api_clients`): one row for the test site with
-   `origin` and `app_url` = `https://hexabug.mgbeets.com`, `app_name`
-   "HexaBug", an email sender name; and dev access for
+   `origin` and `app_url` = `https://bugswarm.mgbeets.com`, `app_name`
+   "BugSwarm", an email sender name; and dev access for
    `http://localhost:5173` (a second row or `ALLOWED_ORIGINS`). Without an
    origin the browser's calls fail CORS, and sign-in emails would link to
    the chess app.
 2. **Registration:** while registration is closed, a new email gets
    `403 REGISTRATION_PENDING` until an admin approves it. Either approve
-   test players on the Users tab, or decide how HexaBug sign-ups are
+   test players on the Users tab, or decide how BugSwarm sign-ups are
    approved.
-3. **Guest switch:** turn on "Enable HexaBug guest play" when guests
+3. **Guest switch:** turn on "Enable BugSwarm guest play" when guests
    should be able to try it.
 
 ## 5. Phases (branch `checkfire-api-client`)
@@ -98,11 +98,14 @@ browser yet (section 4 first). Build settings: `client.env.example`
    `socket.io-client`.
 4. **Guests:** guest config, guest token, AI-only guest matches.
 5. **[done] Test deploy:** `deploy-web.ps1` builds `dist/client` and runs
-   the `hexabug-web` nginx container on the Pi, port 5173 (`deploy/web/`):
+   the `bugswarm-web` nginx container on the Pi, port 5173 (`deploy/web/`):
    static files only, no Node API, SQLite or Mailpit. Live at
-   `https://hexabug.mgbeets.com`; API calls fail CORS until the owner
+   `https://bugswarm.mgbeets.com`; API calls fail CORS until the owner
    registers the origin (section 4). `deploy.ps1` is unchanged and still
    deploys the old server until cutover.
+   The container was `hexabug-web` before the BugSwarm rename (2026-11-27):
+   both use port 5173, so remove the old one once (`docker rm -f hexabug-web`)
+   before the first `bugswarm-web` deploy.
 6. **After cutover:** remove `server/` and the old docs, in a separate
    change.
 
@@ -111,6 +114,6 @@ browser yet (section 4 first). Build settings: `client.env.example`
 - **CORS and sign-in links** depend on the owner's registration (section 4).
   Phase 1 can be built and unit-tested without it, but not tried in a
   browser.
-- **The shared rules copy** (`shared/hive/engine.ts`) stays for hot-seat
+- **The shared rules copy** (`shared/bugswarm/engine.ts`) stays for hot-seat
   play and move highlighting. The server is the referee, and online play
   uses its `legal_actions`.

@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { BugIcon } from '../components/BugIcon';
 import { ChatPanel } from '../components/ChatPanel';
 import { HandRack } from '../components/HandRack';
-import { HiveBoard } from '../components/HiveBoard';
+import { BugSwarmBoard } from '../components/BugSwarmBoard';
 import { LogoMark } from '../components/LogoMark';
 import { MoveLog } from '../components/MoveLog';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -25,7 +25,7 @@ import type {
   GameView,
   Position,
 } from '../types';
-import { queenCoord } from '../../shared/hive/engine';
+import { queenCoord } from '../../shared/bugswarm/engine';
 import { BUG_META } from '../../shared/types';
 import { apiTime } from '../apiTypes';
 import { levelLabel } from '../../shared/difficulty';
@@ -39,7 +39,7 @@ function reasonText(reason: GameView['finishReason']): string {
     case 'queen':
       return 'The queen was surrounded on all six sides.';
     case 'stalemate':
-      return 'Both players passed in succession - the hive is deadlocked.';
+      return 'Both players passed in succession - the swarm is deadlocked.';
     case 'resign':
       return 'A resignation ended the game.';
     default:
@@ -330,7 +330,7 @@ export default function GameRoom() {
             <span className="verify-x">×</span>
           </div>
           <div className="eyebrow">Table unavailable</div>
-          <h1>We couldn&apos;t open that hive.</h1>
+          <h1>We couldn&apos;t open that swarm.</h1>
           <p>{error ?? 'This table no longer exists.'}</p>
           <div className="button-row centered">
             <Link to="/lobby" className="btn btn-primary">
@@ -389,7 +389,7 @@ export default function GameRoom() {
             <div className="eyebrow">Table open</div>
             <h1>Waiting for a challenger.</h1>
             <p>
-              Send the code — or the whole link — to the person you want across the hive. The
+              Send the code — or the whole link — to the person you want across the swarm. The
               table stays open while you wait.
             </p>
 
@@ -476,16 +476,16 @@ export default function GameRoom() {
   const resultSubline = game.winner
     ? myColor === null
       ? game.finishReason === 'resign'
-        ? `${game.players[game.winner]?.username ?? colorName(game.winner)} takes the hive by resignation.`
-        : `${game.players[game.winner]?.username ?? colorName(game.winner)} closes the hive.`
+        ? `${game.players[game.winner]?.username ?? colorName(game.winner)} takes the swarm by resignation.`
+        : `${game.players[game.winner]?.username ?? colorName(game.winner)} closes the swarm.`
       : game.winner === myColor
         ? game.finishReason === 'resign'
-          ? 'Your rival resigned. The hive is yours.'
-          : 'You closed the hive. Every side of their queen is sealed.'
+          ? 'Your rival resigned. The swarm is yours.'
+          : 'You closed the swarm. Every side of their queen is sealed.'
         : game.finishReason === 'resign'
-          ? 'You resigned. The hive belongs to your rival this time.'
-          : 'Your queen is surrounded. The hive belongs to your rival this time.'
-    : 'Neither queen could be surrounded before the hive locked up.';
+          ? 'You resigned. The swarm belongs to your rival this time.'
+          : 'Your queen is surrounded. The swarm belongs to your rival this time.'
+    : 'Neither queen could be surrounded before the swarm locked up.';
 
   return (
     <div className="page game-page">
@@ -667,7 +667,7 @@ export default function GameRoom() {
                   <span>
                     {game.winner
                       ? `${colorName(game.winner)} wins — ${reasonText(game.finishReason)}`
-                      : 'Draw — the hive is deadlocked.'}
+                      : 'Draw — the swarm is deadlocked.'}
                   </span>
                 </>
               ) : spectator ? (
@@ -702,7 +702,7 @@ export default function GameRoom() {
               )}
             </div>
 
-            <HiveBoard
+            <BugSwarmBoard
               state={game.state}
               legalActions={game.legalActions}
               color={myColor ?? game.state.turn}
@@ -721,7 +721,7 @@ export default function GameRoom() {
             {myColor && !game.state.queenPlaced[myColor] && game.status === 'active' ? (
               <div className="board-hint">
                 <BugIcon bug="queen" size={16} />
-                Your queen must join the hive by your fourth turn — until then, your pieces cannot
+                Your queen must join the swarm by your fourth turn — until then, your pieces cannot
                 move.
               </div>
             ) : null}
@@ -761,7 +761,7 @@ export default function GameRoom() {
                     : spectator
                       ? `${colorName(game.state.turn)} to move`
                       : myTurn
-                        ? 'The hive is yours to shape'
+                        ? 'The swarm is yours to shape'
                         : `${opponent?.username ?? 'Opponent'} is choosing`}
                 </strong>
                 <span>
@@ -917,7 +917,7 @@ export default function GameRoom() {
             : 'The game will end immediately and your opponent will be declared the winner.'}
         </p>
         <p className="muted">
-          {BUG_META.queen.name}s rarely surrender — but sometimes the hive is already lost.
+          {BUG_META.queen.name}s rarely surrender — but sometimes the swarm is already lost.
         </p>
       </Modal>
 
@@ -990,7 +990,7 @@ export default function GameRoom() {
       {game.state.status === 'active' && game.legalActions.length === 0 ? (
         <div className="panel game-warning">
           <EmptyState title="No legal actions" icon={<BugIcon bug="spider" size={38} />}>
-            The hive is in an unusual state. The turn will pass automatically.
+            The swarm is in an unusual state. The turn will pass automatically.
           </EmptyState>
         </div>
       ) : null}

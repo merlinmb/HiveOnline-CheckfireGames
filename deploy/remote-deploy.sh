@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remote deployment helper for Hive Online.
+# Remote deployment helper for the BugSwarm server.
 # Uploaded and executed by deploy.ps1 from the project root on the Pi.
 set -euo pipefail
 
@@ -45,7 +45,7 @@ else
   exit 1
 fi
 
-echo "Building Hive Online image..."
+echo "Building BugSwarm image..."
 "${COMPOSE[@]}" build
 
 echo "Starting containers..."
@@ -73,4 +73,4 @@ if [ "$STATUS" = "unhealthy" ] || [ "$STATUS" = "missing" ] || [ "$STATUS" = "ex
 fi
 
 echo
-echo "Hive Online is $STATUS."
+echo "BugSwarm is $STATUS."

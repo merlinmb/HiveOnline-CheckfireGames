@@ -39,7 +39,7 @@ export const BOT_TUNING: Record<BotLevel, BotTuning> = {
   novice: {
     level: 'novice',
     label: 'Novice',
-    description: 'Learning the hive — misses threats and occasionally wanders.',
+    description: 'Learning the swarm — misses threats and occasionally wanders.',
     minRating: 0,
     searchWidth: 0,
     noise: 3,

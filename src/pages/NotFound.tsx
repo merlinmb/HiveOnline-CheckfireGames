@@ -10,7 +10,7 @@ export default function NotFound() {
         </div>
         <div className="eyebrow">404</div>
         <h1>This path leads nowhere.</h1>
-        <p>The tile you are looking for is not part of this hive.</p>
+        <p>The tile you are looking for is not part of this swarm.</p>
         <div className="button-row centered">
           <Link to="/lobby" className="btn btn-primary">
             Back to the lobby

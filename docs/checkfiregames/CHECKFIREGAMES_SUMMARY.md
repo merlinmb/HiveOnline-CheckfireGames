@@ -1,10 +1,10 @@
-# CheckfireGames x HiveOnline: Integration Summary
+# CheckfireGames x BugSwarm: Integration Summary
 
 ## 🎯 TL;DR
 
-**CheckfireGames** is a Battle Chess API, not Hive-specific.
+**CheckfireGames** is a Battle Chess API, not BugSwarm-specific.
 
-**Recommendation:** Use it for **authentication only** (shared user sign-in) while keeping all Hive game logic in HiveOnline.
+**Recommendation:** Use it for **authentication only** (shared user sign-in) while keeping all BugSwarm game logic in BugSwarm.
 
 **Effort:** 1-2 weeks to implement
 
@@ -29,20 +29,20 @@ Checkfire Games API
 └─ Modular game architecture (but only Chess implemented)
 ```
 
-**Key fact:** This is a **complete chess platform**, not a simple API for Hive.
+**Key fact:** This is a **complete chess platform**, not a simple API for BugSwarm.
 
 ---
 
-## ⚠️ Why It Doesn't Work for Hive Game Logic
+## ⚠️ Why It Doesn't Work for BugSwarm Game Logic
 
-| Aspect | CheckfireGames | HiveOnline Needs |
+| Aspect | CheckfireGames | BugSwarm Needs |
 |--------|---|---|
 | **Move validation** | chess.js (chess notation) | Hex coordinates + stacking rules |
-| **AI** | Maia-2 (chess-trained model) | Heuristic + Ollama (Hive-aware) |
+| **AI** | Maia-2 (chess-trained model) | Heuristic + Ollama (BugSwarm-aware) |
 | **Database** | chess_* tables | hive_* tables |
-| **Ratings** | Glicko-2 (chess) | Glicko-2 (Hive variant) |
+| **Ratings** | Glicko-2 (chess) | Glicko-2 (BugSwarm variant) |
 
-✅ **Solution:** Use CheckfireGames for auth/users, keep Hive game logic local.
+✅ **Solution:** Use CheckfireGames for auth/users, keep BugSwarm game logic local.
 
 ---
 
@@ -61,16 +61,16 @@ CheckfireGames provides:
 
 **How to use:**
 ```
-HiveOnline Auth Flow:
+BugSwarm Auth Flow:
   User → POST /api/auth/checkfire/request-link
      → CheckfireGames sends email
   User clicks link
      → POST /api/auth/checkfire/verify
      → CheckfireGames validates
-     → HiveOnline creates/syncs user
-     → HiveOnline returns JWT
-  User plays Hive
-     → All Hive requests use HiveOnline JWT
+     → BugSwarm creates/syncs user
+     → BugSwarm returns JWT
+  User plays BugSwarm
+     → All BugSwarm requests use BugSwarm JWT
 ```
 
 ### 2. **User Profiles** (★★ Optional)
@@ -106,18 +106,18 @@ Eventually:
               │                           │
         ┌─────┴───────────────────────────┴──────┐
         │                                        │
-        │        HiveOnline Server               │
-        │  (All Hive game logic stays here)      │
+        │        BugSwarm Server               │
+        │  (All BugSwarm game logic stays here)      │
         │                                        │
         │  ├─ Matches, moves, board state       │
         │  ├─ Heuristic + Ollama AI             │
         │  ├─ Real-time Socket.IO               │
-        │  ├─ Hive-specific ratings             │
+        │  ├─ BugSwarm-specific ratings             │
         │  └─ Local user cache (optional)       │
         │                                        │
         └────────────────────────────────────────┘
               ↑
-              │ All Hive requests
+              │ All BugSwarm requests
               │
         ┌─────┴──────────┐
         │  Client/Browser│
@@ -174,7 +174,7 @@ CHECKFIRE_GAMES_TIMEOUT_MS=10000
 ### Week 2: Client & Endpoints
 - [ ] Create `checkfire-games-client.ts` service
 - [ ] Add auth endpoints to `index.ts`
-- [ ] Implement user sync to HiveOnline
+- [ ] Implement user sync to BugSwarm
 - [ ] Testing
 
 ### Week 3: Testing & Deployment
@@ -226,7 +226,7 @@ Effort: 2-3 weeks + migration
 Player A: Signs in to CheckfireGames
    → Can play Battle Chess
    → Can play Battle Checkers
-   → Can play Hive (HiveOnline)
+   → Can play BugSwarm
    
 Single sign-in, multiple games
 ```
@@ -236,17 +236,17 @@ Single sign-in, multiple games
 Player A: 
   - Chess: 1800 rating
   - Checkers: 1600 rating
-  - Hive: 1700 rating
+  - BugSwarm: 1700 rating
   
 Central dashboard shows all ratings
 ```
 
 ### Use Case 3: Moderation
 ```
-Player A is reported for harassment in Hive
+Player A is reported for harassment in BugSwarm
    → Block recorded in CheckfireGames
    → Applies across all games
-   → Can't play Chess, Checkers, or Hive
+   → Can't play Chess, Checkers, or BugSwarm
 ```
 
 ---
@@ -262,7 +262,7 @@ CHECKFIRE_GAMES_URL=... (can be public)
 
 ### 2. JWT Validation
 ```typescript
-// HiveOnline receives JWT from CheckfireGames
+// BugSwarm receives JWT from CheckfireGames
 // Should validate:
 ✓ Signature is valid
 ✓ Not expired
@@ -274,7 +274,7 @@ CHECKFIRE_GAMES_URL=... (can be public)
 
 ### 3. Cross-Origin Requests
 ```
-HiveOnline → CheckfireGames
+BugSwarm → CheckfireGames
   Requires: proper CORS headers
   CheckfireGames handles this
 ```
@@ -286,9 +286,9 @@ HiveOnline → CheckfireGames
 | Feature | Local Auth | CheckfireGames |
 |---------|---|---|
 | **Sign-in method** | Email + password | Magic link or 6-digit code |
-| **User database** | HiveOnline-only | Shared across games |
-| **Ratings** | Hive-only | Can sync to shared pool |
-| **Admin features** | HiveOnline admin | Unified admin dashboard |
+| **User database** | BugSwarm-only | Shared across games |
+| **Ratings** | BugSwarm-only | Can sync to shared pool |
+| **Admin features** | BugSwarm admin | Unified admin dashboard |
 | **Complexity** | Lower | Higher |
 | **Scalability** | Okay | Better |
 | **Multi-game support** | No | Yes |
@@ -311,7 +311,7 @@ HiveOnline → CheckfireGames
 
 3. **Update `server/src/index.ts`** (100 lines)
    - Add `/api/auth/checkfire/*` endpoints
-   - Sync users to HiveOnline
+   - Sync users to BugSwarm
    - Return JWT
 
 ### That's it! Everything else stays the same.
@@ -385,8 +385,8 @@ HiveOnline → CheckfireGames
 
 ## 🎓 Key Takeaways
 
-1. ✅ CheckfireGames is for **auth/users**, not Hive game logic
-2. ✅ Keep **all Hive game logic in HiveOnline**
+1. ✅ CheckfireGames is for **auth/users**, not BugSwarm game logic
+2. ✅ Keep **all BugSwarm game logic in BugSwarm**
 3. ✅ Integrating is **optional** (graceful fallback)
 4. ✅ Effort is **1-2 weeks** (not complex)
 5. ✅ Benefits are **significant** (shared auth, multi-game)
@@ -405,8 +405,8 @@ Risk: Low (graceful fallback)
 Benefit: High (shared auth, future-proof)
 
 Result:
-├─ Users can sign in via CheckfireGames OR local HiveOnline
-├─ All Hive game logic stays unchanged
+├─ Users can sign in via CheckfireGames OR local BugSwarm
+├─ All BugSwarm game logic stays unchanged
 ├─ Shared user database (can link to Chess later)
 └─ Gradual migration path for existing users
 ```

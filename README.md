@@ -1,6 +1,6 @@
-# Hive Online
+# BugSwarm
 
-A self-hosted, two-player Hive board game for the browser. Create a table and share a six-character invite code, join the public lobby, or pass one screen back and forth in hot-seat mode.
+A self-hosted, two-player BugSwarm board game for the browser. Create a table and share a six-character invite code, join the public lobby, or pass one screen back and forth in hot-seat mode.
 
 - **Live online play** over Socket.IO with persistent games
 - **Invite codes and public tables** with casual or ranked results
@@ -11,7 +11,7 @@ A self-hosted, two-player Hive board game for the browser. Create a table and sh
 - **Persistent SQLite storage** with no external database
 - **Docker deployment** to a small home server such as a Raspberry Pi
 
-This is a fan-made implementation of Hive, designed by John Yianni and published by Gen42 Games. It is not affiliated with Gen42 Games.
+BugSwarm is an independent, self-hosted project. It is not affiliated with any board game publisher.
 
 ---
 
@@ -49,7 +49,7 @@ Development data lives in `data/hive.db`; the generated config lives in `config/
 
 ## Deploy to homebridge.local
 
-The deployment target in this repository is `pi@homebridge.local`. By default `deploy.ps1` deploys the **`hexabug`** instance: container `hexabug` on port **8086**, Mailpit `hexabug-mailpit` on port **8026**, state under `/home/pi/portainer_data/hexabug`. The original `hive` instance (port 8085, `/home/pi/portainer_data/hive`) is left running alongside it.
+The deployment target in this repository is `pi@homebridge.local`. By default `deploy.ps1` deploys the **`hexabug`** instance: container `hexabug` on port **8086**, Mailpit `bugswarm-mailpit` on port **8026**, state under `/home/pi/portainer_data/hexabug`. The original `hive` instance (port 8085, `/home/pi/portainer_data/hive`) is left running alongside it.
 
 ```text
 /home/pi/portainer_data/hexabug/
@@ -215,7 +215,7 @@ Three mail modes are supported:
 | `zeptomail` | Sends through the ZeptoMail HTTP API using `ZEPTOMAIL_TOKEN`. |
 | `log` | Sends nothing and writes the verification link to the container log. |
 
-The default deployment starts a **Mailpit** service (`hive-mailpit`) on the same Docker network. `SMTP_HOST=mailpit`, `SMTP_PORT=1025` and `SMTP_ALLOW_NO_AUTH=true` therefore work out of the box. Mailpit captures messages instead of delivering them, so use it for testing: open <http://homebridge.local:8025> to read the verification e-mail.
+The default deployment starts a **Mailpit** service (`bugswarm-mailpit`) on the same Docker network. `SMTP_HOST=mailpit`, `SMTP_PORT=1025` and `SMTP_ALLOW_NO_AUTH=true` therefore work out of the box. Mailpit captures messages instead of delivering them, so use it for testing: open <http://homebridge.local:8025> to read the verification e-mail.
 
 For real delivery, edit the remote `.env`:
 
@@ -262,7 +262,7 @@ The same command works locally with `npm run verify-user -- --list`.
 
 ### Computer opponent
 
-The lobby offers **Play HiveMind**, a private single-player game against a built-in opponent. HiveMind always plays Onyx; you play Ivory. These games are always casual: they never affect Elo, never appear in the public lobby and are excluded from the live-table counters.
+The lobby offers **Play SwarmMind**, a private single-player game against a built-in opponent. SwarmMind always plays Onyx; you play Ivory. These games are always casual: they never affect Elo, never appear in the public lobby and are excluded from the live-table counters.
 
 The opponent is a hybrid:
 
@@ -283,7 +283,7 @@ The opponent is a hybrid:
 
 The lobby shows the level the next game will use and lets you pick a different one (Auto follows your rating). Set `BOT_DIFFICULTY` to a level to pin every new game server-wide, or leave it at `auto`. The selected level is stored with the game, so it stays put for the whole match.
 
-Computer games are independent: several people can play HiveMind at once, each in their own game. Only one table talks to the language model at a time — the others use the reply search instantly, which keeps every game moving even on a single Ollama instance.
+Computer games are independent: several people can play SwarmMind at once, each in their own game. Only one table talks to the language model at a time — the others use the reply search instantly, which keeps every game moving even on a single Ollama instance.
 
 Point it at any Ollama server from the remote `.env`:
 
@@ -327,14 +327,14 @@ ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && docker compose down'
 The important files are the SQLite database and the config:
 
 ```bash
-ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && tar -czf ~/hive-backup-$(date +%F).tar.gz data config'
+ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && tar -czf ~/bugswarm-backup-$(date +%F).tar.gz data config'
 ```
 
 For a consistent copy while the game is running, stop the container first:
 
 ```bash
 ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && docker compose stop hive'
-ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && tar -czf ~/hive-backup-$(date +%F).tar.gz data config'
+ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && tar -czf ~/bugswarm-backup-$(date +%F).tar.gz data config'
 ssh pi@homebridge.local 'cd /home/pi/portainer_data/hive && docker compose start hive'
 ```
 
@@ -353,10 +353,10 @@ Run `.\deploy.ps1` again from the development machine. The source in `site/` is 
 ├── shared/                 # Pure rules engine shared by client and server
 │   ├── hex.ts              # Hex coordinates and pixel maths
 │   ├── types.ts            # Game types and piece metadata
-│   └── hive/engine.ts      # Legal moves, placement, victory, AI-free rules
+│   └── bugswarm/engine.ts      # Legal moves, placement, victory, AI-free rules
 ├── server/
 │   ├── src/                # Express API, Socket.IO, SQLite, auth, Elo, mail
-│   │   └── bot.ts          # HiveMind: heuristic ranking + Ollama move choice
+│   │   └── bot.ts          # SwarmMind: heuristic ranking + Ollama move choice
 │   ├── tests/              # Vitest rules and computer-opponent tests
 │   └── tools/              # verify-user CLI
 ├── src/                    # React 19 client
@@ -387,7 +387,7 @@ The rules engine is deliberately UI-free: the server resolves every action autho
 
 **Invite links point to the wrong host.** Set `publicUrl` (or `PUBLIC_URL`) to the address players actually use, including the port.
 
-**HiveMind never uses the language model.** Check the container log for `Ollama is not reachable` or `returned an unusable move`; the heuristic keeps playing either way. Verify the URL from inside the container:
+**SwarmMind never uses the language model.** Check the container log for `Ollama is not reachable` or `returned an unusable move`; the heuristic keeps playing either way. Verify the URL from inside the container:
 
 ```bash
 docker compose -f /home/pi/portainer_data/hive/docker-compose.yml \

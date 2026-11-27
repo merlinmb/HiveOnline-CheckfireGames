@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { ApiError } from '../api';
 import { BugIcon } from '../components/BugIcon';
-import { HiveBoard } from '../components/HiveBoard';
+import { BugSwarmBoard } from '../components/BugSwarmBoard';
 import { LogoMark } from '../components/LogoMark';
 import { useToast } from '../toast';
-import { createGame } from '../../shared/hive/engine';
+import { createGame } from '../../shared/bugswarm/engine';
 import { coordKey } from '../../shared/hex';
 import { BUGS, BUG_META, type Bug, type Color } from '../../shared/types';
 
@@ -67,10 +67,10 @@ export default function Landing() {
           <h1>
             Two players.
             <br />
-            <em>One living hive.</em>
+            <em>One living swarm.</em>
           </h1>
           <p className="hero-lede">
-            The classic tile-laying duel, played live in your browser. Build the hive, pin your
+            The classic tile-laying duel, played live in your browser. Build the swarm, pin your
             rival&apos;s pieces and surround the queen — no luck, no dice, just the next good move.
           </p>
 
@@ -125,7 +125,7 @@ export default function Landing() {
               </span>
               <span className="hero-board-tag">Move 15</span>
             </div>
-            <HiveBoard
+            <BugSwarmBoard
               state={demo}
               legalActions={[]}
               color="white"
@@ -158,7 +158,7 @@ export default function Landing() {
             <BugIcon bug="ant" size={22} />
             <div>
               <span className="floating-card-label">Table code</span>
-              <strong>HIVE42</strong>
+              <strong>BUGS42</strong>
             </div>
           </div>
         </div>
@@ -195,8 +195,8 @@ export default function Landing() {
             <h2>From first click to final surround</h2>
           </div>
           <p className="section-lede">
-            Hive is easy to learn and endlessly sharp. Place a tile or move one already in the
-            hive; the only hard part is seeing the move your opponent will miss.
+            BugSwarm is easy to learn and endlessly sharp. Place a tile or move one already in the
+            swarm; the only hard part is seeing the move your opponent will miss.
           </p>
         </div>
 
@@ -232,7 +232,7 @@ export default function Landing() {
                 <BugIcon bug="queen" size={40} />
               </span>
             </div>
-            <h3>Close the hive</h3>
+            <h3>Close the swarm</h3>
             <p>
               Get your queen out by turn four, then work with ants, beetles and spiders to seal
               every side of your rival&apos;s queen.
@@ -277,9 +277,9 @@ export default function Landing() {
         <div className="fair-panel">
           <div className="fair-copy">
             <div className="eyebrow">Built for a small circle</div>
-            <h2>A hive of your own.</h2>
+            <h2>A swarm of your own.</h2>
             <p>
-              Hive Online is designed to live on your own network: no adverts, no tracking, no
+              BugSwarm is designed to live on your own network: no adverts, no tracking, no
               third-party accounts. Invite the people you actually want to play with.
             </p>
             <div className="fair-features">
@@ -321,7 +321,7 @@ export default function Landing() {
             <div className="fair-quote">
               <span className="quote-mark">“</span>
               <p>
-                The best move is rarely the loudest one. Keep the hive tight, keep your options
+                The best move is rarely the loudest one. Keep the swarm tight, keep your options
                 open.
               </p>
               <span className="quote-foot">— a note pinned above the table</span>
@@ -343,7 +343,7 @@ export default function Landing() {
         <div className="cta-band-inner">
           <div>
             <div className="eyebrow">Your move</div>
-            <h2>The hive is already humming.</h2>
+            <h2>The swarm is already humming.</h2>
             <p>Open a table, share the code, and find out who sees one move further.</p>
           </div>
           <div className="button-row">

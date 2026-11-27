@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the HexaBug web client and deploy it to homebridge.local as a static site.
+  Build the BugSwarm web client and deploy it to homebridge.local as a static site.
 
 .DESCRIPTION
   Builds dist/client locally (Vite), uploads it to <RemoteRoot>/html on the
@@ -15,18 +15,18 @@
   SSH destination. Defaults to pi@homebridge.local.
 
 .PARAMETER Instance
-  Container and Compose project name. Defaults to hexabug-web.
+  Container and Compose project name. Defaults to bugswarm-web.
 
 .PARAMETER RemoteRoot
   Deployment folder on the host. Defaults to /home/pi/portainer_data/<Instance>.
 
 .PARAMETER Port
   Host port. Defaults to 5173, which the reverse proxy for
-  https://hexabug.mgbeets.com forwards to.
+  https://bugswarm.mgbeets.com forwards to.
 
 .PARAMETER PublicUrl
   Where players open the site; checked after the deploy.
-  Defaults to https://hexabug.mgbeets.com.
+  Defaults to https://bugswarm.mgbeets.com.
 
 .PARAMETER ApiBase
   VITE_API_BASE for the build. Without it, .env.local or the default
@@ -49,11 +49,11 @@
 param(
   [string]$Remote = "pi@homebridge.local",
   [ValidatePattern('^[a-z0-9][a-z0-9_-]*$')]
-  [string]$Instance = "hexabug-web",
+  [string]$Instance = "bugswarm-web",
   [string]$RemoteRoot = "",
   [ValidateRange(1, 65535)]
   [int]$Port = 5173,
-  [string]$PublicUrl = "https://hexabug.mgbeets.com",
+  [string]$PublicUrl = "https://bugswarm.mgbeets.com",
   [string]$ApiBase = "",
   [string]$ClientId = "",
   [switch]$SkipBuild,
@@ -92,8 +92,8 @@ function Invoke-Native {
   }
 }
 
-$archive = Join-Path $env:TEMP ("hexabug-web-" + [guid]::NewGuid().ToString("N") + ".tar.gz")
-$envFile = Join-Path $env:TEMP ("hexabug-web-env-" + [guid]::NewGuid().ToString("N"))
+$archive = Join-Path $env:TEMP ("bugswarm-web-" + [guid]::NewGuid().ToString("N") + ".tar.gz")
+$envFile = Join-Path $env:TEMP ("bugswarm-web-env-" + [guid]::NewGuid().ToString("N"))
 
 try {
   if (-not $SkipBuild) {
@@ -173,7 +173,7 @@ try {
   }
 
   Write-Host ""
-  Write-Host "HexaBug web client deployed." -ForegroundColor Green
+  Write-Host "BugSwarm web client deployed." -ForegroundColor Green
   Write-Host "  URL:   $PublicUrl"
   Write-Host "  Host:  ${Remote}:$RemoteRoot (port $Port)"
   Write-Host "  Logs:  ssh $Remote 'docker logs -f $Instance'"

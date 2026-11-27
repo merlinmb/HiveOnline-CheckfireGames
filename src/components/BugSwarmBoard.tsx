@@ -2,14 +2,14 @@ import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, us
 import type { CSSProperties, PointerEvent as ReactPointerEvent, Ref } from 'react';
 import type { Action, Bug, Color, GameState, Position } from '../types';
 import { coordKey, hexCorners, hexToPixel, parseKey } from '../../shared/hex';
-import { heightAt, queenCoord, topAt } from '../../shared/hive/engine';
+import { heightAt, queenCoord, topAt } from '../../shared/bugswarm/engine';
 import { BUG_META } from '../../shared/types';
 import type { BoardHitTest, DragPayload } from '../lib/dropTarget';
 import { dropTargets, nearestDropTarget } from '../lib/dropTarget';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { BoardTile, BOARD_HEX_SIZE, HexOutline, HexRing } from './HexTile';
 
-interface HiveBoardProps {
+interface BugSwarmBoardProps {
   state: GameState;
   legalActions: Action[];
   color: Color;
@@ -62,7 +62,7 @@ function sameCoord(a: { q: number; r: number }, b: { q: number; r: number }): bo
   return a.q === b.q && a.r === b.r;
 }
 
-export function HiveBoard({
+export function BugSwarmBoard({
   state,
   legalActions,
   color,
@@ -77,7 +77,7 @@ export function HiveBoard({
   consumeDragClick,
   finishWinner = null,
   finishHold = false,
-}: HiveBoardProps) {
+}: BugSwarmBoardProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [landedKey, setLandedKey] = useState<string | null>(null);
   const [falling, setFalling] = useState<Color | null>(null);
@@ -330,13 +330,13 @@ export function HiveBoard({
   const last = state.lastMove;
 
   return (
-    <div className={`hive-board ${className}`}>
+    <div className={`bugswarm-board ${className}`}>
       <svg
         ref={svgRef}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         className={`board-svg ${canAct ? 'is-live' : ''}`}
         role="application"
-        aria-label="Hive game board"
+        aria-label="BugSwarm game board"
       >
         <defs>
           <radialGradient id={gradientId} cx="50%" cy="45%" r="70%">
@@ -361,7 +361,7 @@ export function HiveBoard({
               className="start-hex"
             />
             <text x={0} y={frame === 'wide' ? 110 : 88} textAnchor="middle" className="board-empty-title">
-              The hive begins here
+              The swarm begins here
             </text>
             <text x={0} y={frame === 'wide' ? 140 : 118} textAnchor="middle" className="board-empty-sub">
               {canAct ? 'Place your first tile to open the game' : 'Waiting for the first tile'}

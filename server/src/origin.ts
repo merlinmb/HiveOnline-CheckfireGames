@@ -11,7 +11,7 @@ function normalizeHost(value: string | undefined): string | null {
   if (!value) return null;
   const trimmed = value.trim().toLowerCase();
   if (!trimmed) return null;
-  // Accept either a bare host (`hive.local:8085`) or an absolute URL.
+  // Accept either a bare host (`bugswarm.local:8085`) or an absolute URL.
   try {
     return new URL(trimmed.includes('://') ? trimmed : `http://${trimmed}`).host || null;
   } catch {

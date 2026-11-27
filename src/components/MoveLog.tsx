@@ -37,7 +37,7 @@ export function MoveLog({
       </div>
       <div className="move-log-body" ref={bodyRef}>
         {history.length === 0 ? (
-          <p className="log-empty">The hive is waiting for its first tile.</p>
+          <p className="log-empty">The swarm is waiting for its first tile.</p>
         ) : (
           history.map((entry) => {
             const label = playerLabel(entry.player, viewerColor, players);

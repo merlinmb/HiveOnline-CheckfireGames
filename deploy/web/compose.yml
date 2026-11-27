@@ -1,11 +1,11 @@
-name: ${COMPOSE_PROJECT_NAME:-hexabug-web}
+name: ${COMPOSE_PROJECT_NAME:-bugswarm-web}
 
 # Uploaded to <RemoteRoot>/docker-compose.yml by deploy-web.ps1.
 # ./html holds the built client (dist/client); ./nginx.conf serves it.
 services:
   web:
     image: nginx:1.27-alpine
-    container_name: "${CONTAINER_NAME:-hexabug-web}"
+    container_name: "${CONTAINER_NAME:-bugswarm-web}"
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-5173}:80"

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build and deploy Hive Online to the Docker host at homebridge.local.
+  Build and deploy the BugSwarm server to the Docker host at homebridge.local.
 
 .DESCRIPTION
   Copies the application source to the remote host, writes the deployment
@@ -122,9 +122,9 @@ function Invoke-Native {
   }
 }
 
-$staging = Join-Path $env:TEMP ("hive-online-site-" + [guid]::NewGuid().ToString("N"))
-$archive = Join-Path $env:TEMP ("hive-online-site-" + [guid]::NewGuid().ToString("N") + ".tar.gz")
-$envFile = Join-Path $env:TEMP ("hive-online-env-" + [guid]::NewGuid().ToString("N"))
+$staging = Join-Path $env:TEMP ("bugswarm-site-" + [guid]::NewGuid().ToString("N"))
+$archive = Join-Path $env:TEMP ("bugswarm-site-" + [guid]::NewGuid().ToString("N") + ".tar.gz")
+$envFile = Join-Path $env:TEMP ("bugswarm-env-" + [guid]::NewGuid().ToString("N"))
 
 $sourceItems = @(
   "Dockerfile",
@@ -166,12 +166,12 @@ try {
   }
 
   Write-Host "Uploading source..." -ForegroundColor Cyan
-  $exitCode = Invoke-Native scp @("-q", $archive, "${Remote}:/tmp/hive-online-site.tar.gz")
+  $exitCode = Invoke-Native scp @("-q", $archive, "${Remote}:/tmp/bugswarm-site.tar.gz")
   if ($exitCode -ne 0) {
     throw "Could not upload the source archive."
   }
 
-  $exitCode = Invoke-Native ssh @($Remote, "set -euo pipefail; tar -xzf /tmp/hive-online-site.tar.gz -C '$RemoteRoot/site'; rm -f /tmp/hive-online-site.tar.gz")
+  $exitCode = Invoke-Native ssh @($Remote, "set -euo pipefail; tar -xzf /tmp/bugswarm-site.tar.gz -C '$RemoteRoot/site'; rm -f /tmp/bugswarm-site.tar.gz")
   if ($exitCode -ne 0) {
     throw "Could not extract the source archive on $Remote."
   }
@@ -277,7 +277,7 @@ try {
   }
 
   Write-Host ""
-  Write-Host "Hive Online deployed successfully." -ForegroundColor Green
+  Write-Host "BugSwarm deployed successfully." -ForegroundColor Green
   Write-Host "  Instance: $Instance (container $Instance, project $projectName)"
   Write-Host "  URL:      $PublicUrl"
   Write-Host "  Mailpit:  http://$(([uri]$PublicUrl).Host):$MailpitPort"

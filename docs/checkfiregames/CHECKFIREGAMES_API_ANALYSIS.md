@@ -1,8 +1,8 @@
-# CheckfireGames API Analysis for HiveOnline Integration
+# CheckfireGames API Analysis for BugSwarm Integration
 
 ## 🎯 Executive Summary
 
-**CheckfireGames API** is a **Battle Chess API** (not Hive-specific) built on:
+**CheckfireGames API** is a **Battle Chess API** (not BugSwarm-specific) built on:
 - **Cloudflare Workers** (serverless backend)
 - **Cloudflare D1** (SQLite database)
 - **Maia-2 AI service** (move suggestions via Container)
@@ -49,7 +49,7 @@
 
 ## 🔗 Key API Endpoints (for Chess)
 
-### Authentication (No Hive support yet)
+### Authentication (No BugSwarm support yet)
 ```
 POST   /api/auth/request-link          Email magic link
 POST   /api/auth/verify                Link verification
@@ -100,23 +100,23 @@ DELETE /api/chess/kv/:key              Delete key
 
 ---
 
-## ⚠️ Fundamental Incompatibility with Hive
+## ⚠️ Fundamental Incompatibility with BugSwarm
 
-### Why This API Won't Work for Hive:
+### Why This API Won't Work for BugSwarm:
 
 **1. Chess-Specific Move Validation**
 - Uses vendored `chess.js` v1.4.0 (Chess-specific)
 - Move format: `{ from: "e2", to: "e4" }` (chess notation)
-- Hive moves are completely different: hex coordinates, stacking rules, special pieces
+- BugSwarm moves are completely different: hex coordinates, stacking rules, special pieces
 
 **2. Chess-Only AI**
-- Maia-2 is a **chess-trained model** (doesn't understand Hive rules)
-- No fallback to heuristic engine for Hive
+- Maia-2 is a **chess-trained model** (doesn't understand BugSwarm rules)
+- No fallback to heuristic engine for BugSwarm
 
-**3. No Game Modularity for Hive**
+**3. No Game Modularity for BugSwarm**
 - Architecture is **chess-centric**: every table is `chess_*`
 - README says "Others (such as checkers) plug in as game modules"
-- But **Hive module does NOT exist** in this repository
+- But **BugSwarm module does NOT exist** in this repository
 
 **4. Rating System is Chess-Only**
 - Glicko-2 rating calculation built into chess module
@@ -124,22 +124,22 @@ DELETE /api/chess/kv/:key              Delete key
 
 **5. Database Schema Assumes Chess**
 - `chess_matches`, `chess_ratings`, `chess_moves`
-- Would need new tables for Hive: `hive_matches`, `hive_moves`, etc.
+- Would need new tables for BugSwarm: `hive_matches`, `hive_moves`, etc.
 
 ---
 
-## 🏗️ What Would Be Required to Add Hive Support
+## 🏗️ What Would Be Required to Add BugSwarm Support
 
-### Option A: Add Hive as a Game Module (Minimal)
+### Option A: Add BugSwarm as a Game Module (Minimal)
 
 **Effort:** 2-3 weeks
 
 ```
-1. Create api/src/games/hive/index.js
+1. Create api/src/games/bugswarm/index.js
    • Module hooks: handle(), scheduled()
-   • Route table for Hive endpoints
+   • Route table for BugSwarm endpoints
    
-2. Add Hive tables to schema
+2. Add BugSwarm tables to schema
    • hive_matches, hive_moves, hive_ratings
    • User deletion statements
    
@@ -148,16 +148,16 @@ DELETE /api/chess/kv/:key              Delete key
    • Legal move generator
    • Game state management
    
-4. Add Hive AI fallback
-   • Use HiveOnline's heuristic engine
-   • Or integrate existing Hive AI
+4. Add BugSwarm AI fallback
+   • Use BugSwarm's heuristic engine
+   • Or integrate existing BugSwarm AI
    
 5. Document in API_CONTRACT.md
-   • New endpoints like /api/hive/matches/*
+   • New endpoints like /api/bugswarm/matches/*
    • Authentication, errors, response shapes
 ```
 
-**Result:** `https://api.checkfiregames.com/api/hive/*` endpoints available
+**Result:** `https://api.checkfiregames.com/api/bugswarm/*` endpoints available
 
 ---
 
@@ -165,7 +165,7 @@ DELETE /api/chess/kv/:key              Delete key
 
 **Effort:** 1-2 weeks (practical)
 
-This is what HiveOnline **should do**:
+This is what BugSwarm **should do**:
 
 ```
 CheckfireGames API provides:
@@ -174,17 +174,17 @@ CheckfireGames API provides:
 ├─ Shared user database across games
 └─ Admin dashboard
 
-HiveOnline provides:
-├─ All Hive game logic (matches, moves, validation)
-├─ Hive-specific AI (heuristic + Ollama)
+BugSwarm provides:
+├─ All BugSwarm game logic (matches, moves, validation)
+├─ BugSwarm-specific AI (heuristic + Ollama)
 ├─ Real-time gameplay via Socket.IO
-└─ Hive rating system (can sync with shared ratings table)
+└─ BugSwarm rating system (can sync with shared ratings table)
 ```
 
 **How it works:**
 
 ```
-HiveOnline                          CheckfireGames API
+BugSwarm                          CheckfireGames API
   │                                      │
   ├─ User signs in                       │
   │                                      │
@@ -196,13 +196,13 @@ HiveOnline                          CheckfireGames API
   └─→ POST /api/auth/verify        ←────┤
       (gets JWT token)                   │
   
-  ├─ All subsequent Hive requests        │
+  ├─ All subsequent BugSwarm requests        │
   │  use JWT in Authorization header     │
   │                                      │
   ├─ User profile from CheckfireGames    │
   │  GET /api/me                   ←────┤
   │                                      │
-  ├─ Hive game logic stays in HiveOnline │
+  ├─ BugSwarm game logic stays in BugSwarm │
   │  (move validation, AI, etc.)         │
   │                                      │
   └─ Optionally sync ratings back        │
@@ -219,9 +219,9 @@ HiveOnline                          CheckfireGames API
 - Reuses their user, auth, and admin infrastructure
 - Avoids duplicating user tables
 - Shares leaderboards across games eventually
-- HiveOnline keeps complete Hive game logic
+- BugSwarm keeps complete BugSwarm game logic
 
-**What Changes in HiveOnline:**
+**What Changes in BugSwarm:**
 
 #### 1. Update Config (Add CheckfireGames URL)
 
@@ -242,7 +242,7 @@ export interface AppConfig {
 
 #### 2. Update Authentication Flow
 
-**Current HiveOnline:**
+**Current BugSwarm:**
 ```typescript
 // Built-in auth system
 POST /api/auth/sign-in
@@ -269,8 +269,8 @@ POST /api/auth/external-verify ← CheckfireGames option
 GET /api/me (from CheckfireGames)
    → { ok, user: { id, email, display_name, is_verified, ... } }
    
-// Map to HiveOnline user, or create if new
-if (hiveOnlineUser.exists) {
+// Map to BugSwarm user, or create if new
+if (bugswarmUser.exists) {
   updateFromCheckfireGames(user);
 } else {
   createFromCheckfireGames(user);
@@ -280,12 +280,12 @@ if (hiveOnlineUser.exists) {
 #### 4. Rating Sync (Optional)
 
 ```typescript
-// Push Hive ratings to CheckfireGames
+// Push BugSwarm ratings to CheckfireGames
 POST /api/users/:id/rating
-   Body: { game: "hive", rating: 1500, ... }
+   Body: { game: "bugswarm", rating: 1500, ... }
    
 // Or maintain separate rating systems
-// (HiveOnline-only or CheckfireGames shared)
+// (BugSwarm-only or CheckfireGames shared)
 ```
 
 ---
@@ -301,7 +301,7 @@ POST /api/users/:id/rating
 - [ ] Understand user object shape
 - [ ] Understand error responses
 
-### Phase 2: Add CheckfireGames Config to HiveOnline (3 days)
+### Phase 2: Add CheckfireGames Config to BugSwarm (3 days)
 
 - [ ] Add `checkfireGames` interface to `config.ts`
 - [ ] Add loading logic from env vars
@@ -344,7 +344,7 @@ export const checkfireClient = new CheckfireGamesClient();
 ### Phase 5: Rating Integration (Optional, 1 week)
 
 - [ ] Decide: shared or separate rating systems?
-- [ ] If shared: push Hive ratings to CheckfireGames
+- [ ] If shared: push BugSwarm ratings to CheckfireGames
 - [ ] If separate: ignore CheckfireGames ratings
 
 ### Phase 6: Testing (2 weeks)
@@ -370,7 +370,7 @@ CHECKFIRE_GAMES_API_KEY=... (if needed)
 ### 2. JWT Token Validation
 
 ```typescript
-// HiveOnline receives JWT from CheckfireGames
+// BugSwarm receives JWT from CheckfireGames
 // Should validate it's legitimate:
 // ✓ Signed by CheckfireGames
 // ✓ Not expired
@@ -390,12 +390,12 @@ return user;
 
 ```typescript
 // CheckfireGames requires proper CORS headers
-// Ensure HiveOnline can call their API:
+// Ensure BugSwarm can call their API:
 fetch('https://api.checkfiregames.com/api/auth/request-link', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'Origin': 'https://hive-online.com'
+    'Origin': 'https://bugswarm.com'
   },
   body: JSON.stringify({ email })
 });
@@ -405,16 +405,16 @@ fetch('https://api.checkfiregames.com/api/auth/request-link', {
 
 ## 🚀 Recommended Minimal Integration (1-2 weeks)
 
-### Keep HiveOnline Mostly Unchanged
+### Keep BugSwarm Mostly Unchanged
 
 **What you're doing:**
-1. Add CheckfireGames config to HiveOnline
+1. Add CheckfireGames config to BugSwarm
 2. Create a CheckfireGames client library
 3. Add `/api/auth/checkfire/*` endpoints
 4. Optionally migrate users gradually
 
 **What stays the same:**
-- All Hive game logic (matches, moves, AI)
+- All BugSwarm game logic (matches, moves, AI)
 - Socket.IO real-time gameplay
 - Local database (can still use)
 - Existing endpoints (for backward compatibility)
@@ -437,7 +437,7 @@ CHECKFIRE_GAMES_ENABLED=true
 CHECKFIRE_GAMES_URL=https://api.checkfiregames.com
 CHECKFIRE_GAMES_API_KEY=optional-if-needed
 
-# Keep HiveOnline local auth as fallback
+# Keep BugSwarm local auth as fallback
 ALLOW_LOCAL_AUTH=true
 ```
 
@@ -458,7 +458,7 @@ ALLOW_LOCAL_AUTH=true
 
 ```yaml
 services:
-  hive:
+  swarm:
     environment:
       CHECKFIRE_GAMES_ENABLED: "true"
       CHECKFIRE_GAMES_URL: "https://api.checkfiregames.com"
@@ -476,7 +476,7 @@ Week 1: Planning & Analysis
 └─ Design integration architecture
 
 Week 2-3: Config & Client Library
-├─ Add CheckfireGames config to HiveOnline
+├─ Add CheckfireGames config to BugSwarm
 ├─ Create CheckfireGamesClient class
 ├─ Add environment variables
 └─ Document configuration
@@ -504,10 +504,10 @@ Ongoing: Monitoring
 
 ## 🎓 Key Takeaways
 
-1. **CheckfireGames is a Chess API**, not Hive-specific
-2. **Adding Hive support would require** creating a new Hive game module in their infrastructure
-3. **HiveOnline should use CheckfireGames for** authentication and user profiles only
-4. **Keep Hive game logic in HiveOnline** (moves, validation, AI, real-time)
+1. **CheckfireGames is a Chess API**, not BugSwarm-specific
+2. **Adding BugSwarm support would require** creating a new BugSwarm game module in their infrastructure
+3. **BugSwarm should use CheckfireGames for** authentication and user profiles only
+4. **Keep BugSwarm game logic in BugSwarm** (moves, validation, AI, real-time)
 5. **This is a moderate effort**: 1-2 weeks to add auth delegation
 6. **Benefits:** shared user database, admin dashboard, unified ratings (future)
 
@@ -525,11 +525,11 @@ Ongoing: Monitoring
 ## 🔄 Architecture Decision Tree
 
 ```
-"Should HiveOnline use CheckfireGames API?"
+"Should BugSwarm use CheckfireGames API?"
 │
 ├─→ For authentication ONLY?
 │   YES → Add CheckfireGames client (1-2 weeks)
-│           Keep Hive game logic unchanged ✅
+│           Keep BugSwarm game logic unchanged ✅
 │
 ├─→ For ratings/profiles too?
 │   YES → Add rating sync (additional 1 week)
@@ -537,11 +537,11 @@ Ongoing: Monitoring
 │
 ├─→ For game backend?
 │   NO  → Don't use CheckfireGames for game logic
-│          They handle chess, you handle hive ✅
+│          They handle chess, you handle swarm ✅
 │
 └─→ For AI moves?
-    NO  → Keep Ollama + heuristic for Hive AI
+    NO  → Keep Ollama + heuristic for BugSwarm AI
            Their Maia-2 is chess-only
 ```
 
-This is the recommended path: use CheckfireGames for auth/users, keep Hive logic in HiveOnline.
+This is the recommended path: use CheckfireGames for auth/users, keep BugSwarm logic in BugSwarm.

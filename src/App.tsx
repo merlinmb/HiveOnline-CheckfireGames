@@ -23,7 +23,7 @@ function ScrollToTop() {
   return null;
 }
 
-function PageLoader({ label = 'Loading the hive…' }: { label?: string }) {
+function PageLoader({ label = 'Loading the swarm…' }: { label?: string }) {
   return (
     <div className="page-loader">
       <LogoMark size={54} />

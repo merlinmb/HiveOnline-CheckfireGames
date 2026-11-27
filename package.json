@@ -1,9 +1,9 @@
 {
-  "name": "hive-online",
+  "name": "bugswarm",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A self-hosted online Hive board game with ranked play, lobbies and hot-seat mode.",
+  "description": "A self-hosted online BugSwarm board game with ranked play, lobbies and hot-seat mode.",
   "engines": {
     "node": ">=22"
   },

@@ -25,7 +25,7 @@ function rankMedal(rank: number): string {
 
 const shown = (rating: number | null) => (rating == null ? '—' : String(Math.round(rating)));
 
-// The API ladder (GET /api/hexabug/leaderboard): Glicko-2, top 50, no test
+// The API ladder (GET /api/bugswarm/leaderboard): Glicko-2, top 50, no test
 // or deleted accounts. It needs a signed-in player.
 export default function Leaderboard() {
   const { user } = useAuth();
@@ -66,7 +66,7 @@ export default function Leaderboard() {
       <header className="page-head leaderboard-head">
         <div>
           <div className="eyebrow">The ladder</div>
-          <h1>Who owns the hive?</h1>
+          <h1>Who owns the swarm?</h1>
           <p>
             Every game against a player moves the needle once both of you have moved. Ratings use
             Glicko-2 and start at 1500; the top of this table is earned one surround at a time.
@@ -196,7 +196,7 @@ export default function Leaderboard() {
                   <span className="ladder-rank">★</span>
                   <span className="ladder-player">
                     <span className="ladder-name">
-                      {podium.map((entry) => entry.username).join(' · ')} lead the hive
+                      {podium.map((entry) => entry.username).join(' · ')} lead the swarm
                     </span>
                   </span>
                   <span />

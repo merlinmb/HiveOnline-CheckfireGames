@@ -5,7 +5,7 @@ import {
   opponent,
   queenCoord,
   topAt,
-} from '../../shared/hive/engine';
+} from '../../shared/bugswarm/engine';
 import {
   BUGS,
   BUG_META,
@@ -300,7 +300,7 @@ function handText(state: GameState, color: Color): string {
 export function buildMovePrompt(
   state: GameState,
   candidates: RankedAction[],
-  botName = 'HiveMind',
+  botName = 'SwarmMind',
 ): string {
   const color = state.turn;
   const enemy = opponent(color);
@@ -310,7 +310,7 @@ export function buildMovePrompt(
     `${label}: ${coord ? `(${coord.q}, ${coord.r})` : 'still in hand'}`;
 
   const lines = [
-    `You are ${botName}, playing ${color === 'white' ? 'Ivory (white)' : 'Onyx (black)'} in Hive.`,
+    `You are ${botName}, playing ${color === 'white' ? 'Ivory (white)' : 'Onyx (black)'} in BugSwarm.`,
     `Move number ${state.moveNumber + 1}. It is your turn.`,
     '',
     'Board (stack bottom -> top):',
@@ -584,9 +584,9 @@ export class ComputerPlayer {
             {
               role: 'system',
               content:
-                'You are HiveMind, an expert Hive board-game opponent. ' +
+                'You are SwarmMind, an expert BugSwarm board-game opponent. ' +
                 'Choose exactly one move from the numbered legal candidates. ' +
-                'Hive rules: the Queen must join by your fourth turn; pieces move around the outside of the hive; ' +
+                'BugSwarm rules: the Queen must join by your fourth turn; pieces move around the outside of the swarm; ' +
                 'Beetles may climb onto other tiles; a Queen loses when all six of her sides are occupied. ' +
                 'Prioritise surrounding the enemy Queen, defend your own Queen, and prefer concrete pressure over drifting moves. ' +
                 'Never invent a move. Reply only as JSON: {"move": <number>}.',

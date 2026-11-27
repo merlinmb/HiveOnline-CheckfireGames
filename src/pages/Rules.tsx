@@ -24,8 +24,8 @@ export default function Rules() {
           <div className="eyebrow">The rulebook</div>
           <h1>The whole game, on one page.</h1>
           <p>
-            Hive is a two-player game with no board and no luck. Each player has a small army of
-            hexagonal tiles; the hive grows from the pieces as they are placed. Surround the enemy
+            BugSwarm is a two-player game with no board and no luck. Each player has a small army of
+            hexagonal tiles; the swarm grows from the pieces as they are placed. Surround the enemy
             queen and the game is yours.
           </p>
           <div className="rules-facts">
@@ -96,7 +96,7 @@ export default function Rules() {
             <div className="rule-callout">
               <BugIcon bug="queen" size={26} />
               <p>
-                The hive is one connected group of tiles. Nothing may be placed or moved in a way
+                The swarm is one connected group of tiles. Nothing may be placed or moved in a way
                 that splits it into separate islands.
               </p>
             </div>
@@ -116,9 +116,9 @@ export default function Rules() {
                 <div>
                   <h3>Place</h3>
                   <p>
-                    Take any tile from your hand and add it to the hive. The first tile of the
+                    Take any tile from your hand and add it to the swarm. The first tile of the
                     game is placed anywhere; every later tile must touch at least one existing
-                    piece. Tiles cannot be placed on top of the hive except by a Beetle.
+                    piece. Tiles cannot be placed on top of the swarm except by a Beetle.
                   </p>
                 </div>
               </div>
@@ -127,8 +127,8 @@ export default function Rules() {
                 <div>
                   <h3>Move</h3>
                   <p>
-                    Move one piece that is already in the hive according to its own movement rule.
-                    A move must leave the hive connected, and a piece cannot squeeze through a gap
+                    Move one piece that is already in the swarm according to its own movement rule.
+                    A move must leave the swarm connected, and a piece cannot squeeze through a gap
                     that is too narrow for it.
                   </p>
                 </div>
@@ -146,7 +146,7 @@ export default function Rules() {
               <span className="rules-index">03</span>
               <div>
                 <div className="eyebrow">The queen rule</div>
-                <h2>She must join the hive by turn four.</h2>
+                <h2>She must join the swarm by turn four.</h2>
               </div>
             </div>
             <p>
@@ -190,21 +190,21 @@ export default function Rules() {
               <div className="movement-card">
                 <h3>The sliding rule</h3>
                 <p>
-                  A piece that walks around the hive must fit through the gap it moves into. If
+                  A piece that walks around the swarm must fit through the gap it moves into. If
                   the two cells on either side of the gap are both occupied, the piece cannot pass.
                 </p>
               </div>
               <div className="movement-card">
-                <h3>The one-hive rule</h3>
+                <h3>The one-swarm rule</h3>
                 <p>
                   After any placement or move, every tile in play must remain part of a single
-                  connected group. Moving the last piece out of a cell cannot break the hive apart.
+                  connected group. Moving the last piece out of a cell cannot break the swarm apart.
                 </p>
               </div>
               <div className="movement-card">
                 <h3>Stacking</h3>
                 <p>
-                  Only Beetles (and a Mosquito copying a Beetle) may climb on top of the hive.
+                  Only Beetles (and a Mosquito copying a Beetle) may climb on top of the swarm.
                   A piece under a Beetle is pinned — it cannot move until the Beetle leaves.
                 </p>
               </div>
@@ -314,7 +314,7 @@ export default function Rules() {
               <span className="rules-index">07</span>
               <div>
                 <div className="eyebrow">Optional rules</div>
-                <h2>Change the shape of the hive.</h2>
+                <h2>Change the shape of the swarm.</h2>
               </div>
             </div>
 
@@ -327,7 +327,7 @@ export default function Rules() {
                 <h3>Ladybug &amp; Mosquito</h3>
                 <p>
                   Adds one Ladybug and one Mosquito to each player&apos;s hand. The Ladybug travels
-                  two spaces across the top of the hive then drops one space down; the Mosquito
+                  two spaces across the top of the swarm then drops one space down; the Mosquito
                   copies the movement of any piece it touches, or the Beetle when it is on top.
                 </p>
               </div>
@@ -430,7 +430,7 @@ export default function Rules() {
           <div className="rules-footer-cta">
             <div>
               <div className="eyebrow">Ready?</div>
-              <h2>Open a table and grow a hive.</h2>
+              <h2>Open a table and grow a swarm.</h2>
             </div>
             <div className="button-row">
               <Link to="/lobby" className="btn btn-primary">
@@ -443,8 +443,8 @@ export default function Rules() {
           </div>
 
           <p className="rules-credit">
-            Hive is designed by John Yianni and published by Gen42 Games. This is a fan-made,
-            self-hosted implementation for private play.
+            BugSwarm is an independent, self-hosted game for private play. It is not affiliated with
+            any board game publisher.
           </p>
         </div>
       </div>

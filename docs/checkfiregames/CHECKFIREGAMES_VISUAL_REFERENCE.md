@@ -5,13 +5,13 @@
 ```
                         BEFORE INTEGRATION
 ┌────────────────────────────────────────────────────────┐
-│                    HiveOnline                          │
+│                    BugSwarm                          │
 │                                                        │
 │  ├─ Users (local database)                            │
 │  ├─ Authentication (local JWT)                        │
-│  ├─ Hive game logic                                   │
-│  ├─ Ratings (Hive-only)                               │
-│  └─ Admin dashboard (HiveOnline-only)                 │
+│  ├─ BugSwarm game logic                                   │
+│  ├─ Ratings (BugSwarm-only)                               │
+│  └─ Admin dashboard (BugSwarm-only)                 │
 └────────────────────────────────────────────────────────┘
 
                     AFTER INTEGRATION
@@ -24,12 +24,12 @@
 └───────────┬──────────────────────┘
             ↓
 ┌────────────────────────────────────────────────────────┐
-│                    HiveOnline                          │
+│                    BugSwarm                          │
 │                                                        │
 │  ├─ Users (synced from CheckfireGames)                │
 │  ├─ Authentication (dual: local + CheckfireGames)     │
-│  ├─ Hive game logic ← UNCHANGED                       │
-│  ├─ Ratings (Hive-only, can sync to shared)           │
+│  ├─ BugSwarm game logic ← UNCHANGED                       │
+│  ├─ Ratings (BugSwarm-only, can sync to shared)           │
 │  └─ Linked to CheckfireGames admin                    │
 └────────────────────────────────────────────────────────┘
 ```
@@ -42,39 +42,39 @@
 ```
 User enters email
       ↓
-HiveOnline sends verification link
+BugSwarm sends verification link
       ↓
 User clicks link
       ↓
-HiveOnline creates session
+BugSwarm creates session
       ↓
-User gets HiveOnline JWT
+User gets BugSwarm JWT
       ↓
-User plays Hive
+User plays BugSwarm
 ```
 
 ### CheckfireGames Auth (New Option)
 ```
 User enters email
       ↓
-HiveOnline → POST /api/auth/checkfire/request-link
+BugSwarm → POST /api/auth/checkfire/request-link
               to CheckfireGames API
       ↓
 CheckfireGames sends verification link
       ↓
 User clicks link
       ↓
-HiveOnline → POST /api/auth/checkfire/verify
+BugSwarm → POST /api/auth/checkfire/verify
       ↓
 CheckfireGames validates → returns CheckfireGames JWT + user
       ↓
-HiveOnline creates/syncs user to local database
+BugSwarm creates/syncs user to local database
       ↓
-HiveOnline returns HiveOnline JWT
+BugSwarm returns BugSwarm JWT
       ↓
-User plays Hive (using HiveOnline JWT)
+User plays BugSwarm (using BugSwarm JWT)
       ↓
-Optionally: HiveOnline keeps CheckfireGames JWT for future calls
+Optionally: BugSwarm keeps CheckfireGames JWT for future calls
 ```
 
 ---
@@ -101,7 +101,7 @@ server/src/index.ts
 ├─ POST /api/auth/checkfire/request-link (20 lines)
 ├─ POST /api/auth/checkfire/verify (30 lines)
 ├─ POST /api/auth/checkfire/verify-code (30 lines)
-└─ User sync to HiveOnline (20 lines)
+└─ User sync to BugSwarm (20 lines)
    TOTAL: ~100 lines
 
 config.example.json
@@ -152,7 +152,7 @@ README.md
 
 ❑ database schema
   └─ Optional: add checkfire_id column to users table
-     (for linking HiveOnline users to CheckfireGames users)
+     (for linking BugSwarm users to CheckfireGames users)
 
 ❑ All other files
   └─ No changes needed!
@@ -173,7 +173,7 @@ README.md
         │                                       │
         ↓                                       ↓
 ┌──────────────────┐              ┌──────────────────────┐
-│   HiveOnline     │              │ CheckfireGames API   │
+│   BugSwarm     │              │ CheckfireGames API   │
 │   (Port 3000)    │              │ (api.checkfire...)   │
 │                  │              │                      │
 │ ├─ /api/auth/*   │◄────────────►│ ├─ /api/auth/*       │
@@ -195,18 +195,18 @@ README.md
 
 ```
 1. User enters email
-   └─→ Sent to HiveOnline
+   └─→ Sent to BugSwarm
 
-2. HiveOnline validates email format
+2. BugSwarm validates email format
    └─→ POST to CheckfireGames (HTTPS)
 
 3. CheckfireGames sends verification email
    └─→ Email contains magic link token
 
 4. User clicks link
-   └─→ Browser opens HiveOnline with token in URL
+   └─→ Browser opens BugSwarm with token in URL
 
-5. HiveOnline extracts token
+5. BugSwarm extracts token
    └─→ Sends token to CheckfireGames (HTTPS)
    └─→ CheckfireGames validates token signature
    └─→ CheckfireGames burns token (one-time use)
@@ -215,13 +215,13 @@ README.md
    ├─ User object (id, email, name, etc.)
    └─ JWT token (signed by CheckfireGames)
 
-7. HiveOnline verifies JWT signature
+7. BugSwarm verifies JWT signature
    └─→ Creates/updates local user
-   └─→ Generates HiveOnline JWT
-   └─→ Returns HiveOnline JWT to browser
+   └─→ Generates BugSwarm JWT
+   └─→ Returns BugSwarm JWT to browser
 
-8. Browser stores HiveOnline JWT
-   └─→ All Hive requests use HiveOnline JWT
+8. Browser stores BugSwarm JWT
+   └─→ All BugSwarm requests use BugSwarm JWT
    └─→ All calls to CheckfireGames can use CheckfireGames JWT
 
 Result: Secure, single sign-on across games ✓
@@ -297,8 +297,8 @@ Level 3 (Lowest - Fallback)
   │  └─ Works with valid email
   ├─ POST /api/auth/checkfire/verify
   │  └─ Works with token from request-link
-  ├─ User is synced to HiveOnline
-  │  └─ User can play Hive
+  ├─ User is synced to BugSwarm
+  │  └─ User can play BugSwarm
 
 ❑ Fallback Testing
   ├─ Disable CheckfireGames (enabled: false)
@@ -330,47 +330,47 @@ CheckfireGames = Identity Provider (Who are you?)
 ├─ Account security
 └─ Shared across games
 
-HiveOnline = Game Backend (What do you play?)
+BugSwarm = Game Backend (What do you play?)
 ├─ Game logic
 ├─ Matches and moves
 ├─ Real-time gameplay
-└─ Hive-specific
+└─ BugSwarm-specific
 
 Integration = Session Bridging
 ├─ User signs in to CheckfireGames
-├─ HiveOnline creates session for that user
+├─ BugSwarm creates session for that user
 ├─ Both backends know who the user is
 └─ Perfect separation of concerns
 ```
 
 ---
 
-## 🔄 Data Flow: Single Hive Match
+## 🔄 Data Flow: Single BugSwarm Match
 
 ```
-1. User loads HiveOnline client
-   └─→ Browser has HiveOnline JWT
+1. User loads BugSwarm client
+   └─→ Browser has BugSwarm JWT
 
-2. User creates a Hive match
-   └─→ POST /api/hive/matches (with HiveOnline JWT)
-   └─→ HiveOnline validates JWT
-   └─→ Creates match in HiveOnline database
+2. User creates a BugSwarm match
+   └─→ POST /api/bugswarm/matches (with BugSwarm JWT)
+   └─→ BugSwarm validates JWT
+   └─→ Creates match in BugSwarm database
    └─→ No call to CheckfireGames needed
 
 3. User plays a move
-   └─→ POST /api/hive/matches/:id/move (with HiveOnline JWT)
-   └─→ HiveOnline validates move
-   └─→ Updates hive_moves in HiveOnline database
+   └─→ POST /api/bugswarm/matches/:id/move (with BugSwarm JWT)
+   └─→ BugSwarm validates move
+   └─→ Updates hive_moves in BugSwarm database
    └─→ No call to CheckfireGames needed
 
 4. Match ends (optional: sync rating)
-   └─→ HiveOnline calculates rating change
+   └─→ BugSwarm calculates rating change
    └─→ Optional: POST to CheckfireGames to sync rating
    └─→ UpdateCheckfireGames user's rating
    └─→ No call required (can be async)
 
 Result:
-├─ All gameplay is in HiveOnline
+├─ All gameplay is in BugSwarm
 ├─ CheckfireGames handles only auth
 ├─ Perfect separation of concerns
 └─ Minimal coupling
@@ -385,12 +385,12 @@ Result:
 ✅ Users can sign in via CheckfireGames
 ✅ Local sign-in still works (backward compatible)
 ✅ User data is synced between systems
-✅ Hive gameplay is unaffected
+✅ BugSwarm gameplay is unaffected
 ✅ No breaking changes for existing users
 ✅ Logs show [checkfire-games] entries (no errors)
 ✅ Graceful fallback if CheckfireGames is down
 
-**Result:** Shared auth infrastructure while keeping Hive game logic completely independent.
+**Result:** Shared auth infrastructure while keeping BugSwarm game logic completely independent.
 
 ---
 

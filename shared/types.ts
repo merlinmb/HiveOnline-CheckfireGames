@@ -22,7 +22,7 @@ export interface Coord {
 export interface GameSettings {
   /** Adds the Ladybug and Mosquito to both players' sets. */
   expansions: boolean;
-  /** Hive Ultimate / tournament rule: the Queen may not be placed on turn one. */
+  /** Tournament rule: the Queen may not be placed on turn one. */
   tournamentOpening: boolean;
   /** Difficulty the computer opponent was seated at, if any. */
   botLevel?: BotLevel;
@@ -116,7 +116,7 @@ export const BUG_META: Record<Bug, BugMeta> = {
     short: 'Spider',
     count: 2,
     expansion: false,
-    move: 'Exactly three sides around the outside of the hive — three spaces. It may not backtrack or end on its starting space.',
+    move: 'Exactly three sides around the outside of the swarm — three spaces. It may not backtrack or end on its starting space.',
   },
   beetle: {
     bug: 'beetle',
@@ -140,7 +140,7 @@ export const BUG_META: Record<Bug, BugMeta> = {
     short: 'Ant',
     count: 3,
     expansion: false,
-    move: 'Any number of spaces around the outside of the hive. The great escape artist.',
+    move: 'Any number of spaces around the outside of the swarm. The great escape artist.',
   },
   ladybug: {
     bug: 'ladybug',
@@ -148,7 +148,7 @@ export const BUG_META: Record<Bug, BugMeta> = {
     short: 'Ladybug',
     count: 1,
     expansion: true,
-    move: 'Two spaces on top of the hive, then one space down onto an empty cell. It cannot end where it started.',
+    move: 'Two spaces on top of the swarm, then one space down onto an empty cell. It cannot end where it started.',
   },
   mosquito: {
     bug: 'mosquito',
@@ -156,7 +156,7 @@ export const BUG_META: Record<Bug, BugMeta> = {
     short: 'Mosquito',
     count: 1,
     expansion: true,
-    move: 'Copies the movement of any piece it touches. On top of the hive it copies the Beetle.',
+    move: 'Copies the movement of any piece it touches. On top of the swarm it copies the Beetle.',
   },
 };
 
